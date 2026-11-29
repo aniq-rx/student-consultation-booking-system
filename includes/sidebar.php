@@ -30,6 +30,7 @@ $roleMeta = [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⊞', 'href' => 'lecturer/dashboard.php', 'pill' => null],
             ['id' => 'slots', 'label' => 'Manage Slots', 'icon' => '◷', 'href' => 'lecturer/slots.php', 'pill' => $navPill1 ?? 5],
             ['id' => 'requests', 'label' => 'Booking Requests', 'icon' => '✓', 'href' => 'lecturer/requests.php', 'pill' => $navPill2 ?? 2],
+            ['id' => 'consultations', 'label' => 'View Consultations', 'icon' => '▣', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
         ]
     ],
     'admin' => [
@@ -46,33 +47,10 @@ $roleMeta = [
     ]
 ];
 
-// $cfg = $roleMeta[$role] ?? $roleMeta['student'];
-// $displayName =  $_SESSION['student_name'] ?? $cfg['default_name'];
-// $displayInitials = $_SESSION['student_initials'] ?? $cfg['default_initials'];
-// $displayIdLabel = $_SESSION['studentMatricNo'] ?? $cfg['default_id_label'];
-
 $cfg = $roleMeta[$role] ?? $roleMeta['student'];
-
-if ($role === 'lecturer') {
-    $displayName     = $_SESSION['lecturer_name'] ?? $cfg['default_name'];
-    $displayInitials = $_SESSION['lecturer_initials'] ?? $cfg['default_initials'];
-    $displayIdLabel  = isset($_SESSION['staff_id']) 
-                        ? 'Staff ID: ' . $_SESSION['staff_id'] 
-                        : $cfg['default_id_label'];
-} elseif ($role === 'admin') {
-    $displayName     = $_SESSION['admin_name'] ?? $cfg['default_name'];
-    $displayInitials = $_SESSION['admin_initials'] ?? $cfg['default_initials'];
-    $displayIdLabel  = isset($_SESSION['admin_id']) 
-                        ? 'Admin ID: ' . $_SESSION['admin_id'] 
-                        : $cfg['default_id_label'];
-} else {
-    $displayName     = $_SESSION['student_name'] ?? $cfg['default_name'];
-    $displayInitials = $_SESSION['student_initials'] ?? $cfg['default_initials'];
-    $displayIdLabel  = isset($_SESSION['matric_no']) 
-                        ? 'Matric: ' . $_SESSION['matric_no'] 
-                        : $cfg['default_id_label'];
-}
-
+$displayName = $currentUser['name'] ?? $cfg['default_name'];
+$displayInitials = $currentUser['initials'] ?? $cfg['default_initials'];
+$displayIdLabel = $currentUser['id_label'] ?? $cfg['default_id_label'];
 ?>
 <aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
   <div class="sidebar-header">
