@@ -46,7 +46,7 @@ $sql = 'INSERT INTO consultation_slots
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
 try {
-    $courseStmt = $conn->prepare('SELECT course_code, course_name FROM courses WHERE course_id = ?');
+    $courseStmt = $conn->prepare('SELECT course_code, course_name FROM course WHERE course_id = ?');
     $courseStmt->bind_param('s', $courseId);
     $courseStmt->execute();
     $courseStmt->bind_result($courseCode, $courseName);

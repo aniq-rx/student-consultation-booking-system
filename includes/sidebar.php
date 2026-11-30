@@ -30,7 +30,7 @@ $roleMeta = [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⊞', 'href' => 'lecturer/dashboard.php', 'pill' => null],
             ['id' => 'slots', 'label' => 'Manage Slots', 'icon' => '◷', 'href' => 'lecturer/slots.php', 'pill' => $navPill1 ?? 5],
             ['id' => 'requests', 'label' => 'Booking Requests', 'icon' => '✓', 'href' => 'lecturer/requests.php', 'pill' => $navPill2 ?? 2],
-            ['id' => 'consultations', 'label' => 'View Consultations', 'icon' => '▣', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
+            ['id' => 'consultations', 'label' => 'Upcoming Consult', 'icon' => '▣', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
         ]
     ],
     'admin' => [
@@ -47,10 +47,33 @@ $roleMeta = [
     ]
 ];
 
+// $cfg = $roleMeta[$role] ?? $roleMeta['student'];
+// $displayName =  $_SESSION['student_name'] ?? $cfg['default_name'];
+// $displayInitials = $_SESSION['student_initials'] ?? $cfg['default_initials'];
+// $displayIdLabel = $_SESSION['studentMatricNo'] ?? $cfg['default_id_label'];
+
 $cfg = $roleMeta[$role] ?? $roleMeta['student'];
-$displayName = $currentUser['name'] ?? $cfg['default_name'];
-$displayInitials = $currentUser['initials'] ?? $cfg['default_initials'];
-$displayIdLabel = $currentUser['id_label'] ?? $cfg['default_id_label'];
+
+if ($role === 'lecturer') {
+    $displayName     = $_SESSION['lecturer_name'] ?? $cfg['default_name'];
+    $displayInitials = $_SESSION['lecturer_initials'] ?? $cfg['default_initials'];
+    $displayIdLabel  = isset($_SESSION['staff_id']) 
+                        ? 'Staff ID: ' . $_SESSION['staff_id'] 
+                        : $cfg['default_id_label'];
+} elseif ($role === 'admin') {
+    $displayName     = $_SESSION['admin_name'] ?? $cfg['default_name'];
+    $displayInitials = $_SESSION['admin_initials'] ?? $cfg['default_initials'];
+    $displayIdLabel  = isset($_SESSION['admin_id']) 
+                        ? 'Admin ID: ' . $_SESSION['admin_id'] 
+                        : $cfg['default_id_label'];
+} else {
+    $displayName     = $_SESSION['student_name'] ?? $cfg['default_name'];
+    $displayInitials = $_SESSION['student_initials'] ?? $cfg['default_initials'];
+    $displayIdLabel  = isset($_SESSION['matric_no']) 
+                        ? 'Matric: ' . $_SESSION['matric_no'] 
+                        : $cfg['default_id_label'];
+}
+
 ?>
 <aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
   <div class="sidebar-header">
@@ -59,7 +82,27 @@ $displayIdLabel = $currentUser['id_label'] ?? $cfg['default_id_label'];
       <div class="logo-title">ConsultBook</div>
       <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
     </div>
+    <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>
   </div>
+
+  <style>
+    .sidebar-close { display: none; }
+    @media (max-width: 768px) {
+      .sidebar-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        padding: 0.25rem 0.5rem;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 1.75rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+    }
+  </style>
 
   <nav class="sidebar-nav" aria-label="Primary navigation">
     <?php foreach ($cfg['links'] as $link): ?>

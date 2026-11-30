@@ -19,7 +19,7 @@ try {
     $courseStmt = $conn->prepare(
         'SELECT c.course_code, c.course_name
          FROM consultation_slots
-         JOIN courses c ON c.course_id = consultation_slots.course_id
+         JOIN course c ON c.course_id = consultation_slots.course_id
          WHERE consultation_slots.slot_id = ? AND consultation_slots.is_available = 1'
     );
 
