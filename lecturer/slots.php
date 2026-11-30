@@ -28,20 +28,18 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
 $lecturerId = $_SESSION['lecturerID'] ?? 0;
 $mySlots = [];
-$courses = [];
+$course = [];
 
 if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
   $courseStmt = $conn->prepare(
     'SELECT course_id, course_code, course_name
-     FROM courses
-     WHERE lecturer_id = ?
+     FROM course
      ORDER BY course_code ASC'
   );
-  $courseStmt->bind_param('i', $lecturerId);
   $courseStmt->execute();
   $courseResult = $courseStmt->get_result();
   while ($courseRow = $courseResult->fetch_assoc()) {
-      $courses[] = $courseRow;
+      $course[] = $courseRow;
   }
   $courseStmt->close();
 
@@ -49,11 +47,9 @@ if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
         'SELECT cs.slot_id, c.course_code, cs.slot_date, cs.start_time, cs.end_time,
           cs.consultation_type, cs.location, cs.meeting_link, cs.is_available
          FROM consultation_slots AS cs
-         JOIN courses AS c ON c.course_id = cs.course_id
-         WHERE cs.lecturer_id = ?
+         JOIN course AS c ON c.course_id = cs.course_id
          ORDER BY cs.slot_date ASC, cs.start_time ASC'
     );
-    $stmt->bind_param('i', $lecturerId);
     $stmt->execute();
     $result = $stmt->get_result();
 
@@ -80,6 +76,7 @@ if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
   <title>Manage Slots — Lecturer Portal</title>
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/slots.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -103,9 +100,10 @@ if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
               <label for="course_code">Course Code <span class="required">*</span></label>
               <select id="course_code" name="course_code" required>
                 <option value="">Select a course</option>
-                <?php foreach ($courses as $course): ?>
+                <?php foreach ($course as $course): ?>
                   <option value="<?= (int) $course['course_id'] ?>">
-                    <?= htmlspecialchars($course['course_code'] . ' — ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?>
+                    <!-- <?= htmlspecialchars($course['course_code'] . ' — ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?> -->
+                   <?= htmlspecialchars($course['course_code'] . ' ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?>
                   </option>
                 <?php endforeach; ?>
               </select>
@@ -135,7 +133,7 @@ if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
             </div>
             <div class="form-group hidden" id="meetingLinkGroup">
               <label for="meeting_link">Online Meeting Link <span class="required">*</span></label>
-              <input type="url" id="meeting_link" name="meeting_link" placeholder="https://meet.google.com/..." />
+              <input type="url" id="meeting_link" name="meeting_link" value="https://meet.google.com/" placeholder="https://meet.google.com/..." />
             </div>
             <div class="form-group" style="justify-content: flex-end;">
               <button type="submit" class="btn btn-primary">+ Publish Slot</button>
@@ -182,5 +180,32 @@ if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
     </div>
   </div>
   <script src="../js/ui.js"></script>
+
+<!-- SweetAlert2 CDN -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<?php if ($flashSuccess !== ''): ?>
+<script>
+    Swal.fire({
+        icon: 'success',
+        title: 'Slot Published!',
+        text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        confirmButtonText: 'Great!',
+        confirmButtonColor: '#2563eb'
+    });
+</script>
+
+<?php elseif ($flashError !== ''): ?>
+<script>
+    Swal.fire({
+        icon: 'error',
+        title: 'Oops! Something went wrong',
+        text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        confirmButtonText: 'Try Again',
+        confirmButtonColor: '#dc2626'
+    });
+</script>
+<?php endif; ?>
+
 </body>
 </html>
