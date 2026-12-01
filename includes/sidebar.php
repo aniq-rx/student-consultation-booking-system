@@ -43,6 +43,7 @@ $roleMeta = [
             ['id' => 'dashboard', 'label' => 'System Overview', 'icon' => '⊞', 'href' => 'admin/dashboard.php', 'pill' => null],
             ['id' => 'users', 'label' => 'Manage Users', 'icon' => '👥', 'href' => 'admin/users.php', 'pill' => $navPill1 ?? 8],
             ['id' => 'consultations', 'label' => 'All Consultations', 'icon' => '☰', 'href' => 'admin/consultations.php', 'pill' => $navPill2 ?? 6],
+            ['id' => 'courses', 'label' => 'All Courses', 'icon' => '📚', 'href' => 'admin/courses.php', 'pill' => $navPill3 ?? 4],
         ]
     ]
 ];
@@ -75,17 +76,7 @@ if ($role === 'lecturer') {
 }
 
 ?>
-<aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
-  <div class="sidebar-header">
-    <div class="logo-mark">SC</div>
-    <div>
-      <div class="logo-title">ConsultBook</div>
-      <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
-    </div>
-    <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>
-  </div>
-
-  <style>
+<style>
     .sidebar-close { display: none; }
     @media (max-width: 768px) {
       .sidebar-close {
@@ -103,6 +94,15 @@ if ($role === 'lecturer') {
       }
     }
   </style>
+<aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-mark">SC</div>
+    <div>
+      <div class="logo-title">ConsultBook</div>
+      <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
+    </div>
+    <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>
+  </div>
 
   <nav class="sidebar-nav" aria-label="Primary navigation">
     <?php foreach ($cfg['links'] as $link): ?>

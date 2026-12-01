@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/../config/db.php';
 // TODO: Enforce lecturer session & include ../config/db.php
 // if (($_SESSION['role'] ?? '') !== 'lecturer') { header("Location: ../login.php"); exit; }
 
@@ -16,15 +17,64 @@ $topbarCta = ['label' => '+ Create Slot', 'href' => 'slots.php'];
 //     'id_label' => 'Staff ID: ' . ($_SESSION['user_code'] ?? 'LEC101')
 // ];
 
-    $name = $_SESSION['lecturer_name'] ?? 'Null';
-    $matricNo = $_SESSION['lecturer_id'] ?? 'Null';
+$name = $_SESSION['full_name'] ?? 'Null';
+$staff_no = $_SESSION['staff_no'] ?? 'Null';
 
 // TODO: Replace dummy data with MySQL queries for this lecturer_id
+// $stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
+//             FROM consultation_booking cb
+//             INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+//             WHERE cs.staff_no = ? AND cb.status = 'Pending'");
+// $stmt->bind_param('s', $matricNo);
+// $stmt->execute();
+// $result = $stmt->get_result();
+// $pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
+// $stmt->close();
+
+// $stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
+//             FROM consultation_slot cs
+//             WHERE cs.staff_no = ? AND cs.is_available = '0'");
+// $stmt->bind_param('s', $staff_no);
+// $stmt->execute();
+// $result = $stmt->get_result();
+// $pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
+// $stmt->close();
+
+$stmt = $conn->prepare("SELECT COUNT(*) AS completed
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cs.staff_no = ? AND cb.status = 'Pending'");
+$stmt->bind_param('s', $staff_no);
+$stmt->execute();
+$result = $stmt->get_result();
+$pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
+$stmt->close();
+
+$stmt2 = $conn->prepare("SELECT COUNT(*) AS open_slots
+            FROM consultation_slot cs
+            WHERE cs.staff_no = ? AND cs.is_available = '1'");
+$stmt2->bind_param('s', $staff_no);
+$stmt2->execute();
+$result = $stmt2->get_result();
+$openSlots = (int) ($result->fetch_assoc()['open_slots'] ?? 0);
+$stmt2->close();
+
+$stmt3 = $conn->prepare("SELECT COUNT(*) AS completed
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cs.staff_no = ? AND cb.status = 'Completed'");
+$stmt3->bind_param('s', $staff_no);
+$stmt3->execute();
+$result = $stmt3->get_result();
+$completed = (int) ($result->fetch_assoc()['completed'] ?? 0);
+$stmt3->close();
+
 $kpis = [
-    'pending_requests' => 2,
-    'upcoming_approved' => 2,
-    'open_slots' => 3,
-    'completed' => 9
+  'pending_requests' => $pendingRequests,
+    'upcoming_approved' => 'Null',
+    'open_slots' => $openSlots,
+    'completed' => $completed,
+    'rejected' => 'Null'
 ];
 $navPill1 = $kpis['open_slots'];
 $navPill2 = $kpis['pending_requests'];
@@ -38,6 +88,8 @@ $pendingPreview = [
     ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'topic' => 'Double Booking Validation Logic'],
     ['request_id' => 302, 'student' => 'Faris Haikal (295211)', 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '03:00 PM - 03:30 PM', 'type' => 'Face-to-Face', 'topic' => 'Test Cases Documentation']
 ];
+
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -69,6 +121,11 @@ $pendingPreview = [
 
         <div class="kpi-grid">
           <article class="kpi-card">
+            <span class="kpi-label">Open Slots</span>
+            <strong class="kpi-value"><?= (int) $kpis['open_slots'] ?></strong>
+            <span class="kpi-foot text-primary">Available to students</span>
+          </article>
+          <article class="kpi-card">
             <span class="kpi-label">Pending Requests</span>
             <strong class="kpi-value"><?= (int) $kpis['pending_requests'] ?></strong>
             <span class="kpi-foot text-warning">Action required</span>
@@ -76,17 +133,17 @@ $pendingPreview = [
           <article class="kpi-card">
             <span class="kpi-label">Upcoming Approved</span>
             <strong class="kpi-value"><?= (int) $kpis['upcoming_approved'] ?></strong>
-            <span class="kpi-foot text-success">Confirmed sessions</span>
-          </article>
-          <article class="kpi-card">
-            <span class="kpi-label">Open Slots</span>
-            <strong class="kpi-value"><?= (int) $kpis['open_slots'] ?></strong>
-            <span class="kpi-foot text-primary">Available to students</span>
+            <span class="kpi-foot text-muted">Confirmed sessions</span>
           </article>
           <article class="kpi-card">
             <span class="kpi-label">Completed Sessions</span>
             <strong class="kpi-value"><?= (int) $kpis['completed'] ?></strong>
-            <span class="kpi-foot text-muted">This semester</span>
+            <span class="kpi-foot text-success">This semester</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Rejected Requests</span>
+            <strong class="kpi-value"><?= (int) $kpis['rejected'] ?></strong>
+            <span class="kpi-foot text-alert">This semester</span>
           </article>
         </div>
 
