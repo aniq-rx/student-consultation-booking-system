@@ -57,8 +57,8 @@ $cfg = $roleMeta[$role] ?? $roleMeta['student'];
 if ($role === 'lecturer') {
     $displayName     = $_SESSION['lecturer_name'] ?? $cfg['default_name'];
     $displayInitials = $_SESSION['lecturer_initials'] ?? $cfg['default_initials'];
-    $displayIdLabel  = isset($_SESSION['staff_id']) 
-                        ? 'Staff ID: ' . $_SESSION['staff_id'] 
+    $displayIdLabel  = isset($_SESSION['staff_no']) 
+                        ? 'Staff ID: ' . $_SESSION['staff_no'] 
                         : $cfg['default_id_label'];
 } elseif ($role === 'admin') {
     $displayName     = $_SESSION['admin_name'] ?? $cfg['default_name'];

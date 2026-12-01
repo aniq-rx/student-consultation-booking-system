@@ -4,13 +4,13 @@ session_start();
 include __DIR__ . "/config/db.php";
 
 // Redirect if already logged in
-if (isset($_SESSION['studentID'])) {
+if (isset($_SESSION['matric_no'])) {
     $role = 'student';
     header("Location: student/dashboard.php");
     exit();
 }
 
-if (isset($_SESSION['lecturerID'])) {
+if (isset($_SESSION['staff_no'])) {
     $role = 'lecturer';
     header("Location: lecturer/dashboard.php");
     exit();

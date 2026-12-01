@@ -1,5 +1,6 @@
 <?php
 session_start();
+  require_once __DIR__ . '/../config/db.php';
 $basePath = '../';
 $role = 'lecturer';
 $activePage = 'requests';
@@ -13,17 +14,63 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 $statusFilter = $_GET['status'] ?? 'All';
 $tabs = ['All', 'Pending', 'Approved', 'Completed', 'Rejected'];
 
-// TODO: Replace dummy requests with MySQL SELECT joined with users & consultation_slots
-$dummyRequests = [
-    ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-301', 'topic' => 'Double Booking Validation Logic', 'status' => 'Pending', 'remark' => ''],
-    ['request_id' => 302, 'student' => 'Faris Haikal (295211)', 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '03:00 PM - 03:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'Test Cases Documentation', 'status' => 'Pending', 'remark' => ''],
-    ['request_id' => 201, 'student' => 'Aina Sofea (294812)', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-201', 'topic' => 'D2 Software Design Review', 'status' => 'Approved', 'remark' => 'Please prepare diagrams.'],
-    ['request_id' => 299, 'student' => 'Haziq Zulkifli (294711)', 'course' => 'STIWK2014', 'date' => '2026-11-18', 'time' => '09:00 AM - 09:30 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'D1 Requirements Scope Review', 'status' => 'Completed', 'remark' => 'Requirements approved.'],
-];
+// // TODO: Replace dummy requests with MySQL SELECT joined with users & consultation_slots
+// $dummyRequests = [
+//     ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-301', 'topic' => 'Double Booking Validation Logic', 'status' => 'Pending', 'remark' => ''],
+//     ['request_id' => 302, 'student' => 'Faris Haikal (295211)', 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '03:00 PM - 03:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'Test Cases Documentation', 'status' => 'Pending', 'remark' => ''],
+//     ['request_id' => 201, 'student' => 'Aina Sofea (294812)', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-201', 'topic' => 'D2 Software Design Review', 'status' => 'Approved', 'remark' => 'Please prepare diagrams.'],
+//     ['request_id' => 299, 'student' => 'Haziq Zulkifli (294711)', 'course' => 'STIWK2014', 'date' => '2026-11-18', 'time' => '09:00 AM - 09:30 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'D1 Requirements Scope Review', 'status' => 'Completed', 'remark' => 'Requirements approved.'],
+// ];
 
-$requests = $statusFilter === 'All'
-    ? $dummyRequests
-    : array_filter($dummyRequests, fn($r) => $r['status'] === $statusFilter);
+// $requests = $statusFilter === 'All'
+//     ? $dummyRequests
+//     : array_filter($dummyRequests, fn($r) => $r['status'] === $statusFilter);
+
+$requests = [];
+$staffNo = $_SESSION['staff_no'] ?? '';
+if ($staffNo === '') {
+  $flashError = 'Unable to identify the logged-in lecturer.';
+} else {
+    $sql = "SELECT cb.booking_id AS request_id,
+       CONCAT(student.full_name, ' (', student.matric_no, ')') AS student,
+       course.course_code AS course,
+       cs.slot_date AS request_date,
+           TIME_FORMAT(cs.start_time, '%h:%i %p') AS start_time,
+           TIME_FORMAT(cs.end_time, '%h:%i %p') AS end_time,
+           cs.consultation_type AS type,
+           cs.location,
+           cs.meeting_link,
+       cb.reason AS topic,
+       cb.status,
+       cb.lecturer_remarks AS remark
+     FROM consultation_booking cb
+     INNER JOIN student ON student.matric_no = cb.matric_no
+     INNER JOIN consultation_slot cs ON cs.slot_id = cb.slot_id
+     INNER JOIN lecturer ON lecturer.staff_no = cs.staff_no
+     INNER JOIN course ON course.course_id = cs.course_id
+     WHERE lecturer.staff_no = ?
+      ORDER BY cs.slot_date DESC, cs.start_time DESC";
+
+  $stmt = $conn->prepare($sql);
+  if ($stmt) {
+    $stmt->bind_param('s', $staffNo);
+    if ($stmt->execute()) {
+      $result = $stmt->get_result();
+      while ($row = $result->fetch_assoc()) {
+        $row['date'] = $row['request_date'];
+        $row['time'] = $row['start_time'] . ' - ' . $row['end_time'];
+        if ($statusFilter === 'All' || $row['status'] === $statusFilter) {
+          $requests[] = $row;
+        }
+      }
+    } else {
+      $flashError = 'Unable to load booking requests.';
+    }
+    $stmt->close();
+  } else {
+    $flashError = 'Unable to load booking requests.';
+  }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

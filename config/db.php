@@ -1,6 +1,6 @@
 <?php
 $host = 'localhost';
-$dbname = 'consultation_booking';
+$dbname = 'consultation_booking_system';
 $username = 'root';
 $password = '';
 
