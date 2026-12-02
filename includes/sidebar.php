@@ -43,6 +43,7 @@ $roleMeta = [
             ['id' => 'dashboard', 'label' => 'System Overview', 'icon' => '⊞', 'href' => 'admin/dashboard.php', 'pill' => null],
             ['id' => 'users', 'label' => 'Manage Users', 'icon' => '👥', 'href' => 'admin/users.php', 'pill' => $navPill1 ?? 8],
             ['id' => 'consultations', 'label' => 'All Consultations', 'icon' => '☰', 'href' => 'admin/consultations.php', 'pill' => $navPill2 ?? 6],
+            ['id' => 'courses', 'label' => 'All Courses', 'icon' => '📚', 'href' => 'admin/courses.php', 'pill' => $navPill3 ?? 4],
         ]
     ]
 ];
@@ -57,8 +58,8 @@ $cfg = $roleMeta[$role] ?? $roleMeta['student'];
 if ($role === 'lecturer') {
     $displayName     = $_SESSION['lecturer_name'] ?? $cfg['default_name'];
     $displayInitials = $_SESSION['lecturer_initials'] ?? $cfg['default_initials'];
-    $displayIdLabel  = isset($_SESSION['staff_id']) 
-                        ? 'Staff ID: ' . $_SESSION['staff_id'] 
+    $displayIdLabel  = isset($_SESSION['staff_no']) 
+                        ? 'Staff ID: ' . $_SESSION['staff_no'] 
                         : $cfg['default_id_label'];
 } elseif ($role === 'admin') {
     $displayName     = $_SESSION['admin_name'] ?? $cfg['default_name'];
@@ -75,17 +76,7 @@ if ($role === 'lecturer') {
 }
 
 ?>
-<aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
-  <div class="sidebar-header">
-    <div class="logo-mark">SC</div>
-    <div>
-      <div class="logo-title">ConsultBook</div>
-      <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
-    </div>
-    <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>
-  </div>
-
-  <style>
+<style>
     .sidebar-close { display: none; }
     @media (max-width: 768px) {
       .sidebar-close {
@@ -103,6 +94,15 @@ if ($role === 'lecturer') {
       }
     }
   </style>
+<aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-mark">SC</div>
+    <div>
+      <div class="logo-title">ConsultBook</div>
+      <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
+    </div>
+    <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>
+  </div>
 
   <nav class="sidebar-nav" aria-label="Primary navigation">
     <?php foreach ($cfg['links'] as $link): ?>
@@ -117,14 +117,14 @@ if ($role === 'lecturer') {
   </nav>
 
   <!-- Quick Role Switcher for Easy Testing During Development -->
-  <div class="role-switcher">
+  <!-- <div class="role-switcher">
     <div class="role-switcher-label">Dummy Role Switch</div>
     <div class="role-switcher-links">
       <a href="<?= $basePath ?>student/dashboard.php" class="<?= $role === 'student' ? 'active' : '' ?>">Student</a>
       <a href="<?= $basePath ?>lecturer/dashboard.php" class="<?= $role === 'lecturer' ? 'active' : '' ?>">Lecturer</a>
       <a href="<?= $basePath ?>admin/dashboard.php" class="<?= $role === 'admin' ? 'active' : '' ?>">Admin</a>
     </div>
-  </div>
+  </div> -->
 
   <div class="sidebar-footer">
     <div class="student-card">

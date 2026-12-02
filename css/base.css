@@ -33,6 +33,7 @@ body {
 .text-success { color: var(--success); }
 .text-warning { color: var(--warning); }
 .text-primary { color: var(--primary); }
+.text-alert { color: var(--danger); }
 .text-muted { color: var(--text-muted); }
 
 /* Alerts */

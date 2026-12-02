@@ -112,7 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
       linkGroup.classList.toggle("hidden", !isOnline);
       if (linkInput) linkInput.required = isOnline;
       if (locationInput) {
-        locationInput.placeholder = isOnline ? "e.g. Google Meet / Teams" : "e.g. SOC Building, Room 4.02";
+        locationInput.placeholder = isOnline ? "e.g. Google Meet / Webex" : "e.g. SOC Building, Room 4.02";
       }
     };
     typeSelect.addEventListener("change", syncFields);

@@ -7,7 +7,7 @@ $activePage = 'slots';
 $pageTitle = 'Add Consultation Slots';
 $pageSubtitle = 'Create available Face-to-Face or Online consultation slots for students';
 
-if(!isset($_SESSION['lecturerID'])) {
+if(!isset($_SESSION['staff_no'])) {
         echo "<script>
             alert('You must be logged in first');
             window.location.href='../index.php';
@@ -26,31 +26,35 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 //     ['slot_id' => 106, 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'is_booked' => false],
 // ];
 
-$lecturerId = $_SESSION['lecturerID'] ?? 0;
+$staff_no = $_SESSION['staff_no'] ?? 0;
 $mySlots = [];
 $course = [];
 
-if ($lecturerId && isset($conn) && $conn instanceof mysqli) {
+if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
   $courseStmt = $conn->prepare(
     'SELECT course_id, course_code, course_name
      FROM course
+      WHERE staff_no = ?
      ORDER BY course_code ASC'
   );
-  $courseStmt->execute();
-  $courseResult = $courseStmt->get_result();
-  while ($courseRow = $courseResult->fetch_assoc()) {
-      $course[] = $courseRow;
-  }
-  $courseStmt->close();
+    $courseStmt->bind_param('s', $staff_no);
+    $courseStmt->execute();
+    $courseResult = $courseStmt->get_result();
+    while ($courseRow = $courseResult->fetch_assoc()) {
+        $course[] = $courseRow;
+    }
+    $courseStmt->close();
 
     $stmt = $conn->prepare(
         'SELECT cs.slot_id, c.course_code, cs.slot_date, cs.start_time, cs.end_time,
           cs.consultation_type, cs.location, cs.meeting_link, cs.is_available
-         FROM consultation_slots AS cs
+         FROM consultation_slot AS cs
          JOIN course AS c ON c.course_id = cs.course_id
+            WHERE cs.staff_no = ?
          ORDER BY cs.slot_date ASC, cs.start_time ASC'
     );
-    $stmt->execute();
+          $stmt->bind_param('s', $staff_no);
+          $stmt->execute();
     $result = $stmt->get_result();
 
     while ($row = $result->fetch_assoc()) {

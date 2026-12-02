@@ -34,18 +34,29 @@ if ($type === 'Online' && $meetingLink === '') {
     exit;
 }
 
-$lecturerId = $_SESSION['lecturerID'] ?? $_SESSION['user_id'] ?? null;
-if (!$lecturerId || !isset($conn) || !($conn instanceof mysqli)) {
+$staff_no = trim((string) ($_SESSION['staff_no'] ?? $_SESSION['user_id'] ?? ''));
+if (!$staff_no || !isset($conn) || !($conn instanceof mysqli)) {
     $_SESSION['flash_error'] = 'Unable to save the slot. Please sign in again.';
     header("Location: ../lecturer/slots.php");
     exit;
 }
 
-$sql = 'INSERT INTO consultation_slots
-        (lecturer_id, course_id, slot_date, start_time, end_time, consultation_type, location, meeting_link)
+$sql = 'INSERT INTO consultation_slot
+        (staff_no, course_id, slot_date, start_time, end_time, consultation_type, location, meeting_link)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
 try {
+    // 1. Verify lecturer exists in the database
+    $lecStmt = $conn->prepare('SELECT staff_no FROM lecturer WHERE staff_no = ?');
+    $lecStmt->bind_param('s', $staff_no);
+    $lecStmt->execute();
+    if (!$lecStmt->fetch()) {
+        $lecStmt->close();
+        throw new RuntimeException("Lecturer account ({$staff_no}) not found. Please log in as a valid lecturer.");
+    }
+    $lecStmt->close();
+
+    // 2. Verify course exists
     $courseStmt = $conn->prepare('SELECT course_code, course_name FROM course WHERE course_id = ?');
     $courseStmt->bind_param('s', $courseId);
     $courseStmt->execute();
@@ -55,11 +66,11 @@ try {
         throw new RuntimeException('Selected course was not found.');
     }
     $courseStmt->close();
-
+    
     $stmt = $conn->prepare($sql);
     $stmt->bind_param(
-        'isssssss',
-        $lecturerId,
+        'ssssssss',
+        $staff_no,
         $courseId,
         $slotDate,
         $startTime,

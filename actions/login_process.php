@@ -12,7 +12,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
 
     // CHECK STUDENTS TABLE
-    $sql_student = "SELECT * FROM students WHERE username = ?";
+    $sql_student = "SELECT * FROM student WHERE username = ?";
     $stmt_student = mysqli_prepare($conn, $sql_student);
 
     mysqli_stmt_bind_param($stmt_student, "s", $username);
@@ -25,7 +25,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
 
     // CHECK LECTURERS TABLE
-    $sql_lecturer = "SELECT * FROM lecturers WHERE username = ?";
+    $sql_lecturer = "SELECT * FROM lecturer WHERE username = ?";
     $stmt_lecturer = mysqli_prepare($conn, $sql_lecturer);
 
     mysqli_stmt_bind_param($stmt_lecturer, "s", $username);
@@ -50,10 +50,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
         session_regenerate_id(true);
 
-        $_SESSION['studentID'] = $student['student_id'];
+        $_SESSION['matric_no'] = $student['matric_no'];
         $_SESSION['student_name'] = $student['full_name'];
         $_SESSION['student_initials'] = $student['initials'];
-        $_SESSION['matric_no'] = $student['matric_no'];
         $_SESSION['role'] = 'student';
 
         header("Location: ../student/dashboard.php");
@@ -66,9 +65,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
         session_regenerate_id(true);
 
-        $_SESSION['lecturerID'] = $lecturer['lecturer_id'];
+        $_SESSION['staff_no'] = $lecturer['staff_no'];
         $_SESSION['lecturer_name'] = $lecturer['full_name'];
-        $_SESSION['staff_id'] = $lecturer['staff_id'];
         $_SESSION['role'] = 'lecturer';
         header("Location: ../lecturer/dashboard.php");
         exit();
