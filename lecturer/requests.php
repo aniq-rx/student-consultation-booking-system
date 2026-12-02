@@ -31,7 +31,7 @@ $staffNo = $_SESSION['staff_no'] ?? '';
 if ($staffNo === '') {
   $flashError = 'Unable to identify the logged-in lecturer.';
 } else {
-    $sql = "SELECT cb.booking_id AS request_id,
+    $sql = "SELECT cb.booking_id AS booking_id,
        CONCAT(student.full_name, ' (', student.matric_no, ')') AS student,
        course.course_code AS course,
        cs.slot_date AS request_date,
@@ -117,19 +117,19 @@ if ($staffNo === '') {
               <div class="consultation-actions">
                 <?php if ($req['status'] === 'Pending'): ?>
                   <form action="../actions/lecturer_update_request.php" method="POST">
-                    <input type="hidden" name="request_id" value="<?= (int) $req['request_id'] ?>" />
+                    <input type="hidden" name="booking_id" value="<?= (int) $req['booking_id'] ?>" />
                     <input type="hidden" name="new_status" value="Approved" />
                     <button type="submit" class="btn btn-primary btn-sm">Approve</button>
                   </form>
                   <button type="button" class="btn btn-danger btn-sm"
                     data-open-reject
-                    data-request-id="<?= (int) $req['request_id'] ?>"
+                    data-request-id="<?= (int) $req['booking_id'] ?>"
                     data-student="<?= htmlspecialchars($req['student']) ?>">
                     Reject
                   </button>
                 <?php elseif ($req['status'] === 'Approved'): ?>
                   <form action="../actions/lecturer_update_request.php" method="POST">
-                    <input type="hidden" name="request_id" value="<?= (int) $req['request_id'] ?>" />
+                    <input type="hidden" name="booking_id" value="<?= (int) $req['booking_id'] ?>" />
                     <input type="hidden" name="new_status" value="Completed" />
                     <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
                   </form>
@@ -144,6 +144,29 @@ if ($staffNo === '') {
     </div>
   </div>
 
+  <!-- Approve Request Modal with Remark -->
+  <div id="approveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Approve Consultation Request</h3>
+        <button type="button" class="icon-btn" data-close-modal="approveModal">✕</button>
+      </div>
+      <p id="approveModalStudent" class="modal-body-text"></p>
+      <form action="../actions/lecturer_update_request.php" method="POST">
+        <input type="hidden" id="approveRequestId" name="booking_id" value="" />
+        <input type="hidden" name="new_status" value="Approved" />
+        <div class="form-group">
+          <label for="lecturer_remark">Reason / Remark for Student <span class="required">*</span></label>
+          <textarea id="lecturer_remark" name="lecturer_remark" rows="3" placeholder="e.g. Faculty meeting clash. Please choose another slot." required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="approveModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Approval</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Reject Request Modal with Remark -->
   <div id="rejectModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-sm">
@@ -153,7 +176,7 @@ if ($staffNo === '') {
       </div>
       <p id="rejectModalStudent" class="modal-body-text"></p>
       <form action="../actions/lecturer_update_request.php" method="POST">
-        <input type="hidden" id="rejectRequestId" name="request_id" value="" />
+        <input type="hidden" id="rejectRequestId" name="booking_id" value="" />
         <input type="hidden" name="new_status" value="Rejected" />
         <div class="form-group">
           <label for="lecturer_remark">Reason / Remark for Student <span class="required">*</span></label>

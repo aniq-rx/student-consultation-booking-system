@@ -117,14 +117,14 @@ if ($role === 'lecturer') {
   </nav>
 
   <!-- Quick Role Switcher for Easy Testing During Development -->
-  <div class="role-switcher">
+  <!-- <div class="role-switcher">
     <div class="role-switcher-label">Dummy Role Switch</div>
     <div class="role-switcher-links">
       <a href="<?= $basePath ?>student/dashboard.php" class="<?= $role === 'student' ? 'active' : '' ?>">Student</a>
       <a href="<?= $basePath ?>lecturer/dashboard.php" class="<?= $role === 'lecturer' ? 'active' : '' ?>">Lecturer</a>
       <a href="<?= $basePath ?>admin/dashboard.php" class="<?= $role === 'admin' ? 'active' : '' ?>">Admin</a>
     </div>
-  </div>
+  </div> -->
 
   <div class="sidebar-footer">
     <div class="student-card">

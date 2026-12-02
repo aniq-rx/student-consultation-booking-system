@@ -17,7 +17,7 @@ $topbarCta = ['label' => '+ Create Slot', 'href' => 'slots.php'];
 //     'id_label' => 'Staff ID: ' . ($_SESSION['user_code'] ?? 'LEC101')
 // ];
 
-$name = $_SESSION['full_name'] ?? 'Null';
+$name = $_SESSION['lecturer_name'] ?? 'Null';
 $staff_no = $_SESSION['staff_no'] ?? 'Null';
 
 // TODO: Replace dummy data with MySQL queries for this lecturer_id
@@ -40,7 +40,7 @@ $staff_no = $_SESSION['staff_no'] ?? 'Null';
 // $pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
 // $stmt->close();
 
-$stmt = $conn->prepare("SELECT COUNT(*) AS completed
+$stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
             FROM consultation_booking cb
             INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
             WHERE cs.staff_no = ? AND cb.status = 'Pending'");
@@ -71,7 +71,7 @@ $stmt3->close();
 
 $kpis = [
   'pending_requests' => $pendingRequests,
-    'upcoming_approved' => 'Null',
+    'approved_requests' => 'Null',
     'open_slots' => $openSlots,
     'completed' => $completed,
     'rejected' => 'Null'
@@ -131,8 +131,8 @@ $pendingPreview = [
             <span class="kpi-foot text-warning">Action required</span>
           </article>
           <article class="kpi-card">
-            <span class="kpi-label">Upcoming Approved</span>
-            <strong class="kpi-value"><?= (int) $kpis['upcoming_approved'] ?></strong>
+            <span class="kpi-label">Approved Requests</span>
+            <strong class="kpi-value"><?= (int) $kpis['approved_requests'] ?></strong>
             <span class="kpi-foot text-muted">Confirmed sessions</span>
           </article>
           <article class="kpi-card">
