@@ -1,10 +1,20 @@
 <?php
 session_start();
+require_once '../config/db.php';
 $basePath = '../';
 $role = 'student';
 $activePage = 'slots';
 $pageTitle = 'Available Consultation Slots';
 $pageSubtitle = 'Filter open lecturer slots by course, consultation type, or date';
+
+$matric_no = $_SESSION['matric_no'] ?? '';
+if ($matric_no === '') {
+    echo "<script>
+        alert('You must be logged in first');
+        window.location.href='../index.php';
+    </script>";
+    exit();
+}
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
@@ -14,20 +24,73 @@ $search = trim($_GET['search'] ?? '');
 $typeFilter = $_GET['type'] ?? 'All';
 $dateFilter = $_GET['date'] ?? '';
 
-// TODO: Replace dummy slots with MySQL SELECT query
-$dummySlots = [
-    ['slot_id' => 101, 'lecturer' => 'Dr. Nurul Huda', 'department' => 'Software Engineering', 'course' => 'STIWK2014', 'date' => '2026-11-27', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Google Meet', 'is_booked' => false],
-    ['slot_id' => 102, 'lecturer' => 'Assoc. Prof. Dr. Hafizuddin', 'department' => 'Database Systems', 'course' => 'STID3014', 'date' => '2026-11-27', 'time' => '02:30 PM - 03:00 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 3.14', 'is_booked' => false],
-    ['slot_id' => 103, 'lecturer' => 'Dr. Nurul Huda', 'department' => 'Software Engineering', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Online', 'location' => 'Microsoft Teams', 'is_booked' => true],
-    ['slot_id' => 104, 'lecturer' => 'Dr. Syafiqah Roslan', 'department' => 'HCI', 'course' => 'STIW2044', 'date' => '2026-11-29', 'time' => '09:30 AM - 10:00 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Lab 2.08', 'is_booked' => false],
-];
+$slots = [];
 
-$slots = array_filter($dummySlots, function ($slot) use ($search, $typeFilter, $dateFilter) {
-    $mSearch = $search === '' || stripos($slot['lecturer'], $search) !== false || stripos($slot['course'], $search) !== false;
-    $mType = $typeFilter === 'All' || $slot['type'] === $typeFilter;
-    $mDate = $dateFilter === '' || $slot['date'] === $dateFilter;
-    return $mSearch && $mType && $mDate;
-});
+if (isset($conn) && $conn instanceof mysqli) {
+    $sql = "
+        SELECT 
+            cs.slot_id,
+            COALESCE(l.full_name, cs.staff_no) AS lecturer_name,
+            COALESCE(l.department, '') AS department,
+            c.course_code,
+            cs.slot_date,
+            cs.start_time,
+            cs.end_time,
+            cs.consultation_type,
+            cs.location,
+            cs.is_available
+        FROM consultation_slot AS cs
+        INNER JOIN course AS c ON c.course_id = cs.course_id
+        INNER JOIN enrollment AS e ON e.course_id = c.course_id
+        LEFT JOIN lecturer AS l ON l.staff_no = cs.staff_no
+        WHERE e.matric_no = ?
+    ";
+
+    $params = [$matric_no];
+    $types = 's';
+
+    if ($search !== '') {
+        $sql .= " AND (c.course_code LIKE ? OR l.full_name LIKE ?)";
+        $likeSearch = '%' . $search . '%';
+        $params[] = $likeSearch;
+        $params[] = $likeSearch;
+        $types .= 'ss';
+    }
+
+    if ($typeFilter !== 'All' && in_array($typeFilter, ['Online', 'Face-to-Face'], true)) {
+        $sql .= " AND cs.consultation_type = ?";
+        $params[] = $typeFilter;
+        $types .= 's';
+    }
+
+    if ($dateFilter !== '') {
+        $sql .= " AND cs.slot_date = ?";
+        $params[] = $dateFilter;
+        $types .= 's';
+    }
+
+    $sql .= " ORDER BY cs.slot_date ASC, cs.start_time ASC";
+
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $slots[] = [
+            'slot_id'      => $row['slot_id'],
+            'lecturer'     => $row['lecturer_name'],
+            'department'   => $row['department'],
+            'course'       => $row['course_code'],
+            'date'         => $row['slot_date'],
+            'time'         => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
+            'type'         => $row['consultation_type'],
+            'location'     => $row['location'],
+            'is_available' => (bool) $row['is_available'],
+        ];
+    }
+    $stmt->close();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -74,45 +137,45 @@ $slots = array_filter($dummySlots, function ($slot) use ($search, $typeFilter, $
         </form>
 
         <div class="slots-grid">
-          <?php foreach ($slots as $slot): ?>
-            <article class="slot-card <?= $slot['is_booked'] ? 'is-booked' : '' ?>">
-              <div class="slot-top">
-                <div>
-                  <div class="slot-lecturer"><?= htmlspecialchars($slot['lecturer']) ?></div>
-                  <div class="slot-dept"><?= htmlspecialchars($slot['department']) ?> • <?= htmlspecialchars($slot['course']) ?></div>
+          <?php if (empty($slots)): ?>
+            <p class="text-muted">No consultation slots found for your enrolled courses.</p>
+          <?php else: ?>
+            <?php foreach ($slots as $slot): ?>
+              <article class="slot-card <?= $slot['is_available'] ? '' : 'is-booked' ?>">
+                <div class="slot-top">
+                  <div>
+                    <div class="slot-lecturer"><?= htmlspecialchars($slot['lecturer']) ?></div>
+                    <div class="slot-dept"><?= htmlspecialchars($slot['department']) ?> • <?= htmlspecialchars($slot['course']) ?></div>
+                  </div>
+                  <span class="status-badge <?= $slot['is_available'] ? 'status-approved' : 'status-rejected' ?>">
+                    <?= $slot['is_available'] ? 'Available' : 'Booked' ?>
+                  </span>
                 </div>
-                <span class="status-badge <?= $slot['is_booked'] ? 'status-rejected' : 'status-approved' ?>">
-                  <?= $slot['is_booked'] ? 'Booked' : 'Available' ?>
-                </span>
-              </div>
-              <div class="slot-details">
-                <span><strong>Date:</strong> <?= htmlspecialchars($slot['date']) ?></span>
-                <span><strong>Time:</strong> <?= htmlspecialchars($slot['time']) ?></span>
-                <span><strong><?= $slot['type'] === 'Online' ? 'Platform' : 'Location' ?>:</strong> <?= htmlspecialchars($slot['location']) ?></span>
-              </div>
-              <div class="slot-footer">
-                <span class="type-badge <?= $slot['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['type']) ?></span>
-                <?php if ($slot['is_booked']): ?>
-                  <form action="../actions/student_book_slot.php" method="POST">
-                    <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>" />
-                    <input type="hidden" name="is_booked_dummy" value="1" />
-                    <button type="submit" class="btn btn-ghost btn-sm">Try Booking</button>
-                  </form>
-                <?php else: ?>
-                  <button type="button" class="btn btn-primary btn-sm"
-                    data-open-booking
-                    data-slot-id="<?= (int) $slot['slot_id'] ?>"
-                    data-lecturer="<?= htmlspecialchars($slot['lecturer']) ?>"
-                    data-course="<?= htmlspecialchars($slot['course']) ?>"
-                    data-schedule="<?= htmlspecialchars($slot['date'] . ' • ' . $slot['time']) ?>"
-                    data-type="<?= htmlspecialchars($slot['type']) ?>"
-                    data-location="<?= htmlspecialchars($slot['location']) ?>">
-                    Request Slot
-                  </button>
-                <?php endif; ?>
-              </div>
-            </article>
-          <?php endforeach; ?>
+                <div class="slot-details">
+                  <span><strong>Date:</strong> <?= htmlspecialchars($slot['date']) ?></span>
+                  <span><strong>Time:</strong> <?= htmlspecialchars($slot['time']) ?></span>
+                  <span><strong><?= $slot['type'] === 'Online' ? 'Platform' : 'Location' ?>:</strong> <?= htmlspecialchars($slot['location']) ?></span>
+                </div>
+                <div class="slot-footer">
+                  <span class="type-badge <?= $slot['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['type']) ?></span>
+                  <?php if ($slot['is_available']): ?>
+                    <button type="button" class="btn btn-primary btn-sm"
+                      data-open-booking
+                      data-slot-id="<?= (int) $slot['slot_id'] ?>"
+                      data-lecturer="<?= htmlspecialchars($slot['lecturer']) ?>"
+                      data-course="<?= htmlspecialchars($slot['course']) ?>"
+                      data-schedule="<?= htmlspecialchars($slot['date'] . ' • ' . $slot['time']) ?>"
+                      data-type="<?= htmlspecialchars($slot['type']) ?>"
+                      data-location="<?= htmlspecialchars($slot['location']) ?>">
+                      Request Slot
+                    </button>
+                  <?php else: ?>
+                    <span class="text-muted" style="font-size: 0.8rem;">Unavailable</span>
+                  <?php endif; ?>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
       </main>
     </div>

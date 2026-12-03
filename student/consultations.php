@@ -24,6 +24,16 @@ $dummyConsultations = [
 $consultations = $statusFilter === 'All'
     ? $dummyConsultations
     : array_filter($dummyConsultations, fn($c) => $c['status'] === $statusFilter);
+
+ $matric_no = $_SESSION['matric_no'] ?? '';
+ if(!isset($matric_no) || empty($matric_no)) {
+        echo "<script>
+            alert('You must be logged in first');
+            window.location.href='../index.php';
+        </script>";
+    exit();
+    }
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
