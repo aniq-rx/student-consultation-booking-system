@@ -13,7 +13,9 @@ $startTime = trim($_POST['start_time'] ?? '');
 $endTime = trim($_POST['end_time'] ?? '');
 $type = $_POST['consultation_type'] ?? 'Face-to-Face';
 $location = trim($_POST['location'] ?? '');
+$location = $location === '' ? null : $location;
 $meetingLink = trim($_POST['meeting_link'] ?? '');
+$meetingLink = $meetingLink === '' ? null : $meetingLink;
 
 if ($courseId === '' || $slotDate === '' || $startTime === '' || $endTime === '') {
     $_SESSION['flash_error'] = "Please fill in all required date, time, and course fields.";
@@ -28,7 +30,7 @@ if ($endTime <= $startTime) {
     exit;
 }
 
-if ($type === 'Online' && $meetingLink === '') {
+if ($type === 'Online' && $meetingLink === null) {
     $_SESSION['flash_error'] = "Please provide a meeting link for Online consultations.";
     header("Location: ../lecturer/slots.php");
     exit;

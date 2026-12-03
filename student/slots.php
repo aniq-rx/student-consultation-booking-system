@@ -31,7 +31,7 @@ if (isset($conn) && $conn instanceof mysqli) {
         SELECT 
             cs.slot_id,
             COALESCE(l.full_name, cs.staff_no) AS lecturer_name,
-            COALESCE(l.department, '') AS department,
+            c.course_name,
             c.course_code,
             cs.slot_date,
             cs.start_time,
@@ -80,7 +80,7 @@ if (isset($conn) && $conn instanceof mysqli) {
         $slots[] = [
             'slot_id'      => $row['slot_id'],
             'lecturer'     => $row['lecturer_name'],
-            'department'   => $row['department'],
+            'course_name'  => $row['course_name'],
             'course'       => $row['course_code'],
             'date'         => $row['slot_date'],
             'time'         => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
@@ -145,7 +145,7 @@ if (isset($conn) && $conn instanceof mysqli) {
                 <div class="slot-top">
                   <div>
                     <div class="slot-lecturer"><?= htmlspecialchars($slot['lecturer']) ?></div>
-                    <div class="slot-dept"><?= htmlspecialchars($slot['department']) ?> • <?= htmlspecialchars($slot['course']) ?></div>
+                    <div class="slot-dept"><?= htmlspecialchars($slot['course']) ?> - <?= htmlspecialchars($slot['course_name']) ?></div>
                   </div>
                   <span class="status-badge <?= $slot['is_available'] ? 'status-approved' : 'status-rejected' ?>">
                     <?= $slot['is_available'] ? 'Available' : 'Booked' ?>
@@ -189,18 +189,24 @@ if (isset($conn) && $conn instanceof mysqli) {
       </div>
       <div id="bookingSlotSummary" class="slot-summary-box"></div>
       <form action="../actions/student_book_slot.php" method="POST">
-        <input type="hidden" id="modalSlotId" name="slot_id" value="" />
-        <div class="form-group">
+      <input type="hidden" id="modalSlotId" name="slot_id" value="" />
+      <input type="hidden" id="matricNo" name="matric_no" value="<?= $_SESSION['matric_no'] ?>" />
+      <input type="hidden" id="course_code" name="course_code" disabled/>
+        <!-- <div class="form-group">
           <label for="course_code">Course Code</label>
-          <input type="text" id="course_code" name="course_code" required />
-        </div>
-        <div class="form-group">
+          <input type="text" id="course_code" name="course_code" disabled/>
+        </div> -->
+        <!-- <div class="form-group">
           <label for="topic">Consultation Topic <span class="required">*</span></label>
           <input type="text" id="topic" name="topic" minlength="5" placeholder="e.g. Review ER Diagram" required />
         </div>
         <div class="form-group">
           <label for="notes">Additional Notes</label>
           <textarea id="notes" name="notes" rows="3"></textarea>
+        </div> -->
+        <div class="form-group">
+          <label for="notes">Reason/Topic <span class="required">*</span></label>
+          <textarea id="notes" name="topic" rows="3" minlength="5" placeholder="e.g. Review ER Diagram" required></textarea>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close-modal="bookingModal">Cancel</button>
@@ -211,5 +217,31 @@ if (isset($conn) && $conn instanceof mysqli) {
   </div>
 
   <script src="../js/ui.js"></script>
+
+  <!-- SweetAlert2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <?php if ($flashSuccess !== ''): ?>
+  <script>
+      Swal.fire({
+          icon: 'success',
+          title: 'Slot Booked!',
+          // text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+          confirmButtonText: 'Great!',
+          confirmButtonColor: '#2563eb'
+      });
+  </script>
+
+  <?php elseif ($flashError !== ''): ?>
+  <script>
+      Swal.fire({
+          icon: 'error',
+          title: 'Oops! Something went wrong',
+          text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+          confirmButtonText: 'Try Again',
+          confirmButtonColor: '#dc2626'
+      });
+  </script>
+  <?php endif; ?>
 </body>
 </html>

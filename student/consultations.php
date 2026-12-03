@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/../config/db.php';
 $basePath = '../';
 $role = 'student';
 $activePage = 'consultations';
@@ -13,26 +14,72 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 $statusFilter = $_GET['status'] ?? 'All';
 $tabs = ['All', 'Pending', 'Approved', 'Completed', 'Rejected'];
 
-// TODO: Replace dummy data with MySQL SELECT query
-$dummyConsultations = [
-    ['request_id' => 201, 'lecturer' => 'Dr. Nurul Huda', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-201', 'topic' => 'D2 Software Design Review', 'status' => 'Approved', 'remark' => 'Please prepare your diagrams.'],
-    ['request_id' => 202, 'lecturer' => 'Assoc. Prof. Dr. Hafizuddin', 'course' => 'STID3014', 'date' => '2026-11-28', 'time' => '04:00 PM - 04:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 3.14', 'meeting_link' => '', 'topic' => 'Normalization & SQL Optimization', 'status' => 'Pending', 'remark' => ''],
-    ['request_id' => 203, 'lecturer' => 'Dr. Syafiqah Roslan', 'course' => 'STIW2044', 'date' => '2026-11-20', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 2.05', 'meeting_link' => '', 'topic' => 'Wireframe Usability Feedback', 'status' => 'Completed', 'remark' => 'Good navigation hierarchy.'],
-    ['request_id' => 204, 'lecturer' => 'Dr. Amirul Hakim', 'course' => 'STIW3084', 'date' => '2026-11-22', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Zoom Meeting', 'meeting_link' => '', 'topic' => 'REST API Auth Middleware', 'status' => 'Rejected', 'remark' => 'Faculty meeting clash. Book Monday slot instead.']
-];
+// // TODO: Replace dummy data with MySQL SELECT query
+// $dummyConsultations = [
+//     ['request_id' => 201, 'lecturer' => 'Dr. Nurul Huda', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-201', 'topic' => 'D2 Software Design Review', 'status' => 'Approved', 'remark' => 'Please prepare your diagrams.'],
+//     ['request_id' => 202, 'lecturer' => 'Assoc. Prof. Dr. Hafizuddin', 'course' => 'STID3014', 'date' => '2026-11-28', 'time' => '04:00 PM - 04:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 3.14', 'meeting_link' => '', 'topic' => 'Normalization & SQL Optimization', 'status' => 'Pending', 'remark' => ''],
+//     ['request_id' => 203, 'lecturer' => 'Dr. Syafiqah Roslan', 'course' => 'STIW2044', 'date' => '2026-11-20', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 2.05', 'meeting_link' => '', 'topic' => 'Wireframe Usability Feedback', 'status' => 'Completed', 'remark' => 'Good navigation hierarchy.'],
+//     ['request_id' => 204, 'lecturer' => 'Dr. Amirul Hakim', 'course' => 'STIW3084', 'date' => '2026-11-22', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Zoom Meeting', 'meeting_link' => '', 'topic' => 'REST API Auth Middleware', 'status' => 'Rejected', 'remark' => 'Faculty meeting clash. Book Monday slot instead.']
+// ];
 
-$consultations = $statusFilter === 'All'
-    ? $dummyConsultations
-    : array_filter($dummyConsultations, fn($c) => $c['status'] === $statusFilter);
+// $consultations = $statusFilter === 'All'
+//     ? $dummyConsultations
+//     : array_filter($dummyConsultations, fn($c) => $c['status'] === $statusFilter);
 
- $matric_no = $_SESSION['matric_no'] ?? '';
- if(!isset($matric_no) || empty($matric_no)) {
-        echo "<script>
-            alert('You must be logged in first');
-            window.location.href='../index.php';
-        </script>";
-    exit();
+//  $matric_no = $_SESSION['matric_no'] ?? '';
+//  if(!isset($matric_no) || empty($matric_no)) {
+//         echo "<script>
+//             alert('You must be logged in first');
+//             window.location.href='../index.php';
+//         </script>";
+//     exit();
+    // }
+
+  $requests = [];
+  $matric_no = $_SESSION['matric_no'] ?? '';
+  if ($matric_no === '') {
+    $flashError = 'Unable to identify the logged-in student.';
+  } else {
+      $sql = "SELECT cb.booking_id AS booking_id,
+        CONCAT(lecturer.full_name, ' (', lecturer.staff_no, ')') AS lecturer,
+        course.course_code AS course,
+        cs.slot_date AS request_date,
+            TIME_FORMAT(cs.start_time, '%h:%i %p') AS start_time,
+            TIME_FORMAT(cs.end_time, '%h:%i %p') AS end_time,
+            cs.consultation_type AS type,
+            cs.location,
+            cs.meeting_link,
+        cb.reason AS topic,
+        cb.status,
+        cb.lecturer_remarks AS remark
+      FROM consultation_booking cb
+      INNER JOIN student ON student.matric_no = cb.matric_no
+      INNER JOIN consultation_slot cs ON cs.slot_id = cb.slot_id
+      INNER JOIN lecturer ON lecturer.staff_no = cs.staff_no
+      INNER JOIN course ON course.course_id = cs.course_id
+      WHERE student.matric_no = ?
+        ORDER BY cs.slot_date DESC, cs.start_time DESC";
+
+    $stmt = $conn->prepare($sql);
+    if ($stmt) {
+      $stmt->bind_param('s', $staffNo);
+      if ($stmt->execute()) {
+        $result = $stmt->get_result();
+        while ($row = $result->fetch_assoc()) {
+          $row['date'] = $row['request_date'];
+          $row['time'] = $row['start_time'] . ' - ' . $row['end_time'];
+          if ($statusFilter === 'All' || $row['status'] === $statusFilter) {
+            $requests[] = $row;
+          }
+        }
+      } else {
+        $flashError = 'Unable to load booking requests.';
+      }
+      $stmt->close();
+    } else {
+      $flashError = 'Unable to load booking requests.';
     }
+  }
 
 ?>
 <!DOCTYPE html>
@@ -61,7 +108,7 @@ $consultations = $statusFilter === 'All'
         </div>
 
         <div class="consultations-list">
-          <?php foreach ($consultations as $item): ?>
+          <?php foreach ($requests as $item): ?>
             <article class="consultation-card">
               <div class="consultation-main">
                 <div class="consultation-header">
