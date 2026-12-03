@@ -137,7 +137,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
             </div>
             <div class="form-group hidden" id="meetingLinkGroup">
               <label for="meeting_link">Online Meeting Link <span class="required">*</span></label>
-              <input type="url" id="meeting_link" name="meeting_link" value="https://meet.google.com/" placeholder="https://meet.google.com/..." />
+              <input type="url" id="meeting_link" name="meeting_link" placeholder="https://meet.google.com/..." />
             </div>
             <div class="form-group" style="justify-content: flex-end;">
               <button type="submit" class="btn btn-primary">+ Publish Slot</button>
