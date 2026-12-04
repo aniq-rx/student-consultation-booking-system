@@ -59,9 +59,12 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
             <a href="requests.php" class="link-btn">Review requests</a>
             </div>
             <div class="table-wrap">
+            <?php if(empty($slots) || mysqli_num_rows($slots) === 0): ?>
+                <p class="no-data">No open consultation slots found.</p>
+            <?php else: ?>
             <table class="data-table">
                 <thead>
-                <tr><th>No.</th><th>Course Code</th><th>Course Name</th><th>Date</th><th>Start Time</th><th>End Time</th><th>Available</th><th>Location / Platform</th><th>Type (F2F / Online)</th></tr>
+                <tr><th>No.</th><th>Course Code</th><th>Course Name</th><th>Date</th><th>Start Time</th><th>End Time</th><th>Location / Platform</th><th>Status</th><th>Available</th><th>Type (F2F / Online)</th><th>Action</th></tr>
                 </thead>
                 <tbody>
                 <?php $list = 1;  while ($slot = mysqli_fetch_assoc($slots)): ?>
@@ -71,9 +74,8 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                     <td><?= htmlspecialchars($slot['course_code']) ?></td>
                     <td><?= htmlspecialchars($slot['course_name']) ?></td>
                     <td><?= htmlspecialchars(date('d/m/y', strtotime($slot['slot_date']))) ?></td>
-                    <td><?= htmlspecialchars(date('h:i a', strtotime($slot['start_time']))) ?></td>
-                    <td><?= htmlspecialchars(date('h:i a', strtotime($slot['end_time']))) ?></td>
-                    <td><span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>"><?= $isAvailable ? 'Available' : 'Booked' ?></span></td>
+                    <td><?= htmlspecialchars(date('h:i A', strtotime($slot['start_time']))) ?></td>
+                    <td><?= htmlspecialchars(date('h:i A', strtotime($slot['end_time']))) ?></td>
                     <td>
                       <?php if ($slot['consultation_type'] === 'Online'): ?>
                         <?php if (!empty($slot['meeting_link'])): ?>
@@ -83,12 +85,23 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                         <?= htmlspecialchars($slot['location'] ?? '') ?>
                       <?php endif; ?>
                     </td>
+                    <td><span class="status-badge status-<?= strtolower($slot['status']) ?>"><?= htmlspecialchars($slot['status']) ?></span></td>
+                    <td><span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>"><?= $isAvailable ? 'Available' : 'Booked' ?></span></td>
                     <td><span class="type-badge <?= $slot['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['consultation_type']) ?></span></td>
+                    <td>
+                      <?php if ($isAvailable): ?>
+                        <!-- <a href="edit_slot.php?slot_id=<?= urlencode($slot['slot_id']) ?>" class="link-btn">Edit</a>
+                        <a href="delete_slot.php?slot_id=<?= urlencode($slot['slot_id']) ?>" class="link-btn link-btn-danger" onclick="return confirm('Are you sure you want to delete this slot?');">Delete</a> -->
+                        <?php else: ?>
+                        <span class="text-muted">N/A</span>
+                      <?php endif; ?>
+                    </td>
                     </tr>
                 <?php endwhile; ?>
                 </tbody>
             </table>
             </div>
+          <?php endif; ?>
         </article>
       </main>
     </div>

@@ -1,8 +1,4 @@
 <?php
-/**
- * Role-Aware Shared Sidebar (includes/sidebar.php)
- * Expects: $role ('student' | 'lecturer' | 'admin'), $activePage, $basePath ('../')
- */
 $basePath = $basePath ?? '../';
 $role = $role ?? 'student';
 $activePage = $activePage ?? 'dashboard';
@@ -29,7 +25,7 @@ $roleMeta = [
         'links' => [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⊞', 'href' => 'lecturer/dashboard.php', 'pill' => null],
             ['id' => 'slots', 'label' => 'Add Slots', 'icon' => '◷', 'href' => 'lecturer/slots.php', 'pill' => $navPill1 ?? 5],
-            ['id' => 'view_slots', 'label' => 'View Slots', 'icon' => '👁', 'href' => 'lecturer/view_slots.php', 'pill' => $navPill1 ?? 5],
+            ['id' => 'view_slots', 'label' => 'View Slots', 'icon' => '☰', 'href' => 'lecturer/view_slots.php', 'pill' => $navPill1 ?? 5],
             ['id' => 'requests', 'label' => 'Booking Requests', 'icon' => '✓', 'href' => 'lecturer/requests.php', 'pill' => $navPill2 ?? 2],
             ['id' => 'consultations', 'label' => 'Upcoming Consult', 'icon' => '▣', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
         ]
@@ -48,11 +44,6 @@ $roleMeta = [
         ]
     ]
 ];
-
-// $cfg = $roleMeta[$role] ?? $roleMeta['student'];
-// $displayName =  $_SESSION['student_name'] ?? $cfg['default_name'];
-// $displayInitials = $_SESSION['student_initials'] ?? $cfg['default_initials'];
-// $displayIdLabel = $_SESSION['studentMatricNo'] ?? $cfg['default_id_label'];
 
 $cfg = $roleMeta[$role] ?? $roleMeta['student'];
 

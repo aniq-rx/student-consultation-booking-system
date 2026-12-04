@@ -43,20 +43,50 @@ $result = $stmt3->get_result();
 $completed = (int) ($result->fetch_assoc()['completed'] ?? 0);
 $stmt3->close();
 
+$stmt4 = $conn->prepare("SELECT COUNT(*) AS rejected
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cs.staff_no = ? AND cb.status = 'Rejected'");
+$stmt4->bind_param('s', $staff_no);
+$stmt4->execute();
+$result = $stmt4->get_result();
+$rejected = (int) ($result->fetch_assoc()['rejected'] ?? 0);
+$stmt4->close();
+
+$stmt5 = $conn->prepare("SELECT COUNT(*) AS approved
+  FROM consultation_booking cb
+  INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+  WHERE cs.staff_no = ? AND cb.status = 'Approved'");
+$stmt5->bind_param('s', $staff_no);
+$stmt5->execute();
+$result = $stmt5->get_result();
+$approved = (int) ($result->fetch_assoc()['approved'] ?? 0);
+$stmt5->close();
+
 $kpis = [
   'pending_requests' => $pendingRequests,
-    'approved_requests' => 'Null',
+    'approved_requests' => $approved,
     'open_slots' => $openSlots,
     'completed' => $completed,
-    'rejected' => 'Null'
+    'rejected' => $rejected
 ];
 $navPill1 = $kpis['open_slots'];
 $navPill2 = $kpis['pending_requests'];
+$navPill3 = $kpis['approved_requests'];
+$navPill4 = $kpis['completed'];
+$navPill5 = $kpis['rejected'];
 
-$upcomingSessions = [
-    ['student' => 'Aina Sofea (294812)', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-201', 'topic' => 'D2 Software Design Review'],
-    ['student' => 'Muhammad Danish (295104)', 'course' => 'STIWK2014', 'date' => '2026-11-27', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'Class Diagram Relationships']
-];
+$upcomingStmt = $conn->prepare("SELECT cb.*, cs.*, s.full_name
+  FROM consultation_booking cb
+  INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+  INNER JOIN student s ON cb.matric_no = s.matric_no
+  WHERE cs.staff_no = ? AND cb.status = 'Approved'
+  ORDER BY cs.slot_date ASC, cs.start_time ASC
+  LIMIT 2");
+$upcomingStmt->bind_param('s', $staff_no);
+$upcomingStmt->execute();
+$upcomingSessions = $upcomingStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$upcomingStmt->close();
 
 $pendingPreview = [
     ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'topic' => 'Double Booking Validation Logic'],
@@ -127,27 +157,44 @@ $pendingPreview = [
           <article class="panel">
             <div class="panel-header">
               <h3>Upcoming Approved Consultations</h3>
-              <a href="requests.php?status=Approved" class="link-btn">Manage →</a>
+              <!-- <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+              <a href="view_consultations.php?status=Approved" class="link-btn">Review All→</a> -->
+              <form action="requests.php?status=Approved" method="POST">
+                <input type="hidden" name="new_status" value="Approved" />
+                <button type="submit" class="btn btn-primary btn-sm">Review All</button>
+              </form>
             </div>
             <div style="display: flex; flex-direction: column; gap: 12px;">
-              <?php foreach ($upcomingSessions as $session): ?>
-                <div class="spotlight-box">
-                  <div class="spotlight-header">
-                    <span class="spotlight-lecturer"><?= htmlspecialchars($session['student']) ?></span>
-                    <span class="type-badge <?= $session['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($session['type']) ?></span>
-                  </div>
-                  <div class="spotlight-meta">
-                    <span><strong>Schedule:</strong> <?= htmlspecialchars($session['date']) ?> • <?= htmlspecialchars($session['time']) ?></span>
-                    <span><strong>Topic:</strong> <?= htmlspecialchars($session['topic']) ?></span>
-                    <span><strong><?= $session['type'] === 'Online' ? 'Platform' : 'Location' ?>:</strong> <?= htmlspecialchars($session['location']) ?></span>
-                  </div>
-                  <?php if ($session['type'] === 'Online' && !empty($session['meeting_link'])): ?>
-                    <div class="spotlight-actions">
-                      <a href="<?= htmlspecialchars($session['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Start Meeting</a>
+              <?php if (empty($upcomingSessions)): ?>
+                <p class="text-muted">No upcoming approved consultations.</p>
+              <?php else: ?>
+                <?php foreach ($upcomingSessions as $consult): ?>
+                  <!-- <?php
+                    // $studentName = $consult['full_name'] ?? $consult['student'] ?? 'Student';
+                    // $sessionType = $consult['type'] ?? $consult['consultation_type'] ?? 'Face-to-Face';
+                    // $sessionDate = $consult['date'] ?? $consult['slot_date'] ?? 'Date unavailable';
+                    // $sessionTime = $consult['time'] ?? $consult['slot_time'] ?? 'Time unavailable';
+                    // $sessionTopic = $consult['topic'] ?? 'No topic provided';
+                    // $sessionLocation = $consult['location'] ?? $consult['room'] ?? 'Location unavailable';
+                  ?> -->
+                  <div class="spotlight-box">
+                    <div class="spotlight-header">
+                      <span class="spotlight-lecturer"> <?= htmlspecialchars($consult['full_name']) ?> (<?= htmlspecialchars($consult['matric_no']) ?>)</span>
+                      <span class="type-badge <?= htmlspecialchars($consult['consultation_type']) === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($consult['consultation_type']) ?></span>
                     </div>
-                  <?php endif; ?>
-                </div>
-              <?php endforeach; ?>
+                    <div class="spotlight-meta">
+                      <span><strong>Schedule:</strong> <?= htmlspecialchars($consult['slot_date']) ?> • <?= htmlspecialchars($consult['start_time']) ?></span>
+                      <span><strong>Topic:</strong> <?= htmlspecialchars($consult['reason']) ?></span>
+                      <span><strong><?= htmlspecialchars($consult['consultation_type']) === 'Online' ? 'Platform' : 'Location' ?>:</strong> <?= htmlspecialchars($consult['location']) ?></span>
+                    </div>
+                    <?php if (htmlspecialchars($consult['consultation_type']) === 'Online' && !empty($consult['meeting_link'])): ?>
+                      <div class="spotlight-actions">
+                        <a href="<?= htmlspecialchars($consult['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Start Meeting</a>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </div>
           </article>
 
@@ -155,7 +202,11 @@ $pendingPreview = [
           <article class="panel">
             <div class="panel-header">
               <h3>Pending Student Requests</h3>
-              <a href="requests.php?status=Pending" class="link-btn">Review all →</a>
+              <!-- <a href="requests.php?status=Pending" class="link-btn">Review all →</a> -->
+               <form action="requests.php?status=Pending" method="POST">
+                <input type="hidden" name="new_status" value="Approved" />
+                <button type="submit" class="btn btn-primary btn-sm">Review All</button>
+              </form>
             </div>
             <div class="table-wrap">
               <table class="data-table">
