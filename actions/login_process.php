@@ -23,7 +23,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
     mysqli_stmt_close($stmt_student);
 
-
     // CHECK LECTURERS TABLE
     $sql_lecturer = "SELECT * FROM lecturer WHERE username = ?";
     $stmt_lecturer = mysqli_prepare($conn, $sql_lecturer);
@@ -37,48 +36,33 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
     mysqli_stmt_close($stmt_lecturer);
 
 
-    // CHECK USER ACCOUNT AND PASSWORD
-
+    // 3. VALIDATE ACCOUNT
     if ($student && $lecturer) {
-
-        $message = "Duplicate username. Please contact administrator.";
-
-    }
-
-    // STUDENT LOGIN
+        $_SESSION['login_error'] = "Duplicate username. Please contact administrator.";
+    } 
+    // NOTE: Switch to password_verify($password, $student['password']) once passwords are hashed
     elseif ($student && $password === $student['password']) {
-
         session_regenerate_id(true);
-
         $_SESSION['matric_no'] = $student['matric_no'];
         $_SESSION['student_name'] = $student['full_name'];
         $_SESSION['student_initials'] = $student['initials'];
         $_SESSION['role'] = 'student';
 
-        header("Location: ../student/dashboard.php");
-        exit();
-
-    }
-
-    // LECTURER LOGIN
+        $_SESSION['login_success'] = "Welcome, " . $student['full_name'] . "!";
+        $_SESSION['redirect_url'] = "student/dashboard.php";
+    } 
     elseif ($lecturer && $password === $lecturer['password']) {
-
         session_regenerate_id(true);
-
         $_SESSION['staff_no'] = $lecturer['staff_no'];
         $_SESSION['lecturer_name'] = $lecturer['full_name'];
         $_SESSION['role'] = 'lecturer';
-        header("Location: ../lecturer/dashboard.php");
-        exit();
 
-    }
-
+        $_SESSION['login_success'] = "Welcome, " . $lecturer['full_name'] . "!";
+        $_SESSION['redirect_url'] = "lecturer/dashboard.php";
+    } 
     else {
-
-        $message = "Invalid username or password.";
-
+        $_SESSION['login_error'] = "Invalid username or password.";
     }
 }
-$_SESSION['login_error'] = $message ?? "Invalid username or password.";
 header("Location: ../login.php");
 exit;

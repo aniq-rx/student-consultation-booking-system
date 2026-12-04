@@ -32,22 +32,56 @@ $is_available = 1; // Default to available when booking
         exit;
     }
 
-// TODO: INSERT INTO consultation_requests & UPDATE consultation_slots SET is_available = 0
+    // Check whether this slot already exists in the bookings table.
+    $checkSql = "SELECT slot_id FROM consultation_booking WHERE slot_id = ? LIMIT 1";
+    $checkStmt = mysqli_prepare($conn, $checkSql);
+    mysqli_stmt_bind_param($checkStmt, "i", $slotId);
+    mysqli_stmt_execute($checkStmt);
+    mysqli_stmt_store_result($checkStmt);
+    $slotAlreadyBooked = mysqli_stmt_num_rows($checkStmt) > 0;
+    mysqli_stmt_close($checkStmt);
 
-    $sql = "INSERT INTO consultation_booking 
-            (matric_no, slot_id, reason, status) 
-            VALUES (?, ?, ?, 'Pending')";
-    $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, "sis", $_SESSION['matric_no'], $slotId, $topic);
-    $inserted = mysqli_stmt_execute($stmt);
-    mysqli_stmt_close($stmt);
+    if ($slotAlreadyBooked) {
+        $updateSql = "UPDATE consultation_booking
+                      SET matric_no = ?, reason = ?, status = 'Pending', lecturer_remarks = NULL
+                      WHERE slot_id = ?";
+        $updateStmt = mysqli_prepare($conn, $updateSql);
+        mysqli_stmt_bind_param($updateStmt, "ssi", $_SESSION['matric_no'], $topic, $slotId);
+        $updated = mysqli_stmt_execute($updateStmt);
+        mysqli_stmt_close($updateStmt);
 
-    $sqlUpdate = "UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?";
-    $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
-    mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
-    $updated = mysqli_stmt_execute($stmtUpdate);
-    mysqli_stmt_close($stmtUpdate);
+        if ($updated) {
+            $sqlUpdate = "UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?";
+            $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
+            mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
+            mysqli_stmt_execute($stmtUpdate);
+            mysqli_stmt_close($stmtUpdate);
 
-$_SESSION['flash_success'] = "Dummy booking submitted for Slot #{$slotId} (Status: Pending). Connect MySQL in actions/student_book_slot.php.";
+            $_SESSION['flash_success'] = "Booking updated for Slot #{$slotId} (Status: Pending).";
+        } else {
+            $_SESSION['flash_error'] = "Unable to update the booking. Please try again.";
+        }
+    } else {
+        $sql = "INSERT INTO consultation_booking
+                (matric_no, slot_id, reason, status, lecturer_remarks)
+                VALUES (?, ?, ?, 'Pending', NULL)";
+        $stmt = mysqli_prepare($conn, $sql);
+        mysqli_stmt_bind_param($stmt, "sis", $_SESSION['matric_no'], $slotId, $topic);
+        $inserted = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        if ($inserted) {
+            $sqlUpdate = "UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?";
+            $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
+            mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
+            mysqli_stmt_execute($stmtUpdate);
+            mysqli_stmt_close($stmtUpdate);
+
+            $_SESSION['flash_success'] = "Booking submitted for Slot #{$slotId} (Status: Pending).";
+        } else {
+            $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
+        }
+    }
+
 header("Location: ../student/slots.php");
 exit;

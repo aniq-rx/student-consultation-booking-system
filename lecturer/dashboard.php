@@ -20,26 +20,6 @@ $topbarCta = ['label' => '+ Create Slot', 'href' => 'slots.php'];
 $name = $_SESSION['lecturer_name'] ?? 'Null';
 $staff_no = $_SESSION['staff_no'] ?? 'Null';
 
-// TODO: Replace dummy data with MySQL queries for this lecturer_id
-// $stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
-//             FROM consultation_booking cb
-//             INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
-//             WHERE cs.staff_no = ? AND cb.status = 'Pending'");
-// $stmt->bind_param('s', $matricNo);
-// $stmt->execute();
-// $result = $stmt->get_result();
-// $pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
-// $stmt->close();
-
-// $stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
-//             FROM consultation_slot cs
-//             WHERE cs.staff_no = ? AND cs.is_available = '0'");
-// $stmt->bind_param('s', $staff_no);
-// $stmt->execute();
-// $result = $stmt->get_result();
-// $pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
-// $stmt->close();
-
 $stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
             FROM consultation_booking cb
             INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
@@ -111,7 +91,8 @@ $pendingPreview = [
           <div>
             <span class="banner-tag">School of Computing • Lecturer Portal</span>
             <h2>Welcome, <?= htmlspecialchars($name ?? 'Null') ?></h2>
-            <p>Publish new Face-to-Face or Online consultation slots, approve student requests, and mark completed sessions.</p>
+            <!-- <p>Publish new Face-to-Face or Online consultation slots, approve student requests, and mark completed sessions.</p> -->
+           <p><?= "Staff No: " . htmlspecialchars($staffId ?? 'Null') ?></p>
           </div>
           <div class="banner-actions">
             <a href="slots.php" class="btn btn-light">Create New Slot</a>

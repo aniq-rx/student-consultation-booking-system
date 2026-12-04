@@ -16,7 +16,7 @@ $roleMeta = [
         'accent' => 'role-student',
         'links' => [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⊞', 'href' => 'student/dashboard.php', 'pill' => null],
-            ['id' => 'slots', 'label' => 'Available Slots', 'icon' => '◷', 'href' => 'student/slots.php', 'pill' => $navPill1 ?? 4],
+            ['id' => 'slots', 'label' => 'Available Slots', 'icon' => '◷', 'href' => 'student/slots.php', 'pill' => $navPill1 ?? 0],
             ['id' => 'consultations', 'label' => 'My Consultations', 'icon' => '☰', 'href' => 'student/consultations.php', 'pill' => $navPill2 ?? 1],
         ]
     ],
@@ -96,9 +96,9 @@ if ($role === 'lecturer') {
   </style>
 <aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
   <div class="sidebar-header">
-    <div class="logo-mark">SC</div>
+    <div class="logo-mark">SCBS</div>
     <div>
-      <div class="logo-title">ConsultBook</div>
+      <div class="logo-title">Consultation Booking System</div>
       <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
     </div>
     <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>

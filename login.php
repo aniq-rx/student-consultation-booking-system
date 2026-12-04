@@ -1,8 +1,11 @@
 <?php
 session_start();
 
+$success = $_SESSION['login_success'] ?? '';
 $error = $_SESSION['login_error'] ?? '';
-unset($_SESSION['login_error']);
+$redirectUrl = $_SESSION['redirect_url'] ?? 'index.php';
+
+unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_url']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,12 +18,8 @@ unset($_SESSION['login_error']);
 </head>
 <body class="login-body">
   <main class="login-card">
-    <h1>Consultation Booking Portal</h1>
-    <p class="login-subtitle">Sign in as a Student, Lecturer, or Administrator to access your dashboard.</p>
-
-    <?php if ($error !== ''): ?>
-      <div class="alert alert-error"><?= htmlspecialchars($error) ?></div>
-    <?php endif; ?>
+    <h1 style="text-align: center;">Consultation Booking Portal</h1>
+    <p class="login-subtitle" style="text-align: center;">Sign in as a Student, Lecturer, or Administrator to access your dashboard.</p>
 
     <form action="actions/login_process.php" method="POST">
       <input type="hidden" name="form_type" value="login" />
@@ -30,12 +29,48 @@ unset($_SESSION['login_error']);
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" value="" placeholder="Enter password" required />
+        <div class="password-wrapper">
+          <input type="password" id="password" name="password" value="" placeholder="Enter password" required />
+          <button type="button" class="toggle-password-btn" data-toggle-password="password" aria-label="Show password">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
       </div>
-      <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      <button type="submit" class="btn btn-primary btn-full">Log In</button>
     </form>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="js/ui.js"></script>
+
+  <?php if ($success !== ''): ?>
+  <script>
+      Swal.fire({
+          icon: 'success',
+          title: 'Login Successful!',
+          text: <?= json_encode($success, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+          // confirmButtonText: 'Continue',
+          showConfirmButton: false,
+          confirmButtonColor: '#2563eb',
+          timer: 1500,
+          timerProgressBar: true
+      }).then(() => {
+          window.location.href = <?= json_encode($redirectUrl) ?>;
+      });
+  </script>
+  <?php elseif ($error !== ''): ?>
+  <script>
+      Swal.fire({
+          icon: 'error',
+          title: 'Login Failed!',
+          text: <?= json_encode($error, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+          confirmButtonText: 'Try Again',
+          confirmButtonColor: '#dc2626'
+      });
+  </script>
+  <?php endif; ?>
 </body>
 </html>

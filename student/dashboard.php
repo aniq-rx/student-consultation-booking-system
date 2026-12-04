@@ -1,7 +1,5 @@
 <?php
 session_start();
-// TODO: Enforce student session & include ../config/db.php
-// if (($_SESSION['role'] ?? '') !== 'student') { header("Location: ../login.php"); exit; }
 
 $basePath = '../';
 $role = 'student';
@@ -10,36 +8,75 @@ $pageTitle = 'Student Dashboard';
 $pageSubtitle = 'Track your consultation requests and upcoming academic sessions';
 $topbarCta = ['label' => '+ Book Consultation', 'href' => 'slots.php'];
 
-// Retrieve the student's name and matric number using a prepared SQL query.
-// This assumes db.php creates a PDO connection named $pdo and the table is `students`.
 include '../config/db.php';
-// $name = 'Null';
-// $matricNo = $_SESSION['studentMatricNo'] ?? 'Null';
 
-// if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
-//         echo "<script>
-//             alert('You must be logged in first!');
-//             window.location.href='../login_form.php';
-//         </script>";
-//         exit();
-//     }
-
-    // $user_id = $_SESSION['studentID'] ?? null;
-    // $sql = "SELECT full_name, matric_no
-    //         FROM students
-    //         WHERE student_id = '$user_id'";
-
-    // $result = $conn->query($sql);
-    // $row = $result->fetch_assoc();
-
-    // Store retrieved data into variables
-    $name = $_SESSION['student_name'] ?? 'Null';
-    $matricNo = $_SESSION['matric_no'] ?? 'Null';
+// Store retrieved data into variables
+$name = $_SESSION['student_name'] ?? 'Null';
+$matricNo = $_SESSION['matric_no'] ?? 'Null';
 
 // TODO: Replace dummy KPIs & lists with MySQL queries
-$kpis = ['approved' => 1, 'pending' => 1, 'available' => 4, 'completed' => 1];
+$availablestmt = $conn->prepare("SELECT COUNT(DISTINCT cs.slot_id) AS available_slots
+            FROM consultation_slot cs
+            INNER JOIN enrollment e ON e.course_id = cs.course_id
+            WHERE e.matric_no = ? AND cs.is_available = '1'");
+$availablestmt->bind_param ('s', $matricNo);
+$availablestmt->execute();
+$result = $availablestmt->get_result();
+$availableSlots = (int) ($result->fetch_assoc()['available_slots'] ?? 0);
+$availablestmt->close();
+
+$stmt = $conn->prepare("SELECT COUNT(*) AS pending_requests
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cb.matric_no = ? AND cb.status = 'Pending'");
+$stmt->bind_param('s', $matricNo);
+$stmt->execute();
+$result = $stmt->get_result();
+$pendingRequests = (int) ($result->fetch_assoc()['pending_requests'] ?? 0);
+$stmt->close();
+
+$approvedstmt = $conn->prepare("SELECT COUNT(*) AS approved_requests
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cb.matric_no = ? AND cb.status = 'Approved'");
+$approvedstmt->bind_param('s', $matricNo);
+$approvedstmt->execute();
+$result = $approvedstmt->get_result();
+$approvedRequests = (int) ($result->fetch_assoc()['approved_requests'] ?? 0);
+$approvedstmt->close();
+
+$completedstmt = $conn->prepare("SELECT COUNT(*) AS completed_requests
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cb.matric_no = ? AND cb.status = 'Completed'");
+$completedstmt->bind_param('s', $matricNo);
+$completedstmt->execute();
+$result = $completedstmt->get_result();
+$completedRequests = (int) ($result->fetch_assoc()['completed_requests'] ?? 0);
+$completedstmt->close();
+
+$rejectedstmt = $conn->prepare("SELECT COUNT(*) AS rejected_requests
+            FROM consultation_booking cb
+            INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            WHERE cb.matric_no = ? AND cb.status = 'Rejected'");
+$rejectedstmt->bind_param('s', $matricNo);
+$rejectedstmt->execute();
+$result = $rejectedstmt->get_result();
+$rejectedRequests = (int) ($result->fetch_assoc()['rejected_requests'] ?? 0);
+$rejectedstmt->close();
+
+$kpis = [
+  'available' => $availableSlots,
+  'pending' => $pendingRequests, 
+  'approved' => $approvedRequests, 
+  'completed' => $completedRequests,
+  'rejected' => $rejectedRequests
+  ];
 $navPill1 = $kpis['available'];
 $navPill2 = $kpis['pending'];
+$navPill3 = $kpis['approved'];
+$navPill4 = $kpis['completed'];
+$navPill5 = $kpis['rejected'];
 
 $upcomingConsultation = [
     'lecturer' => 'Dr. Nurul Huda',
@@ -80,7 +117,8 @@ $recentRequests = [
           <div>
             <span class="banner-tag">Semester A261 • Student Portal</span>
             <h2>Welcome back, <?= htmlspecialchars($name) ?></h2>
-            <p>Browse lecturer consultation slots, request online or face-to-face sessions, and track approval statuses in one place.</p>
+            <!-- <p>Browse lecturer consultation slots, request online or face-to-face sessions, and track approval statuses in one place.</p> -->
+            <p><?= "Matric: " . htmlspecialchars($matricNo ?? 'Null') ?></p>
           </div>
           <div class="banner-actions">
             <a href="slots.php" class="btn btn-light">Browse Open Slots</a>
@@ -90,24 +128,29 @@ $recentRequests = [
 
         <div class="kpi-grid">
           <article class="kpi-card">
-            <span class="kpi-label">Upcoming Approved</span>
-            <strong class="kpi-value"><?= (int) $kpis['approved'] ?></strong>
-            <span class="kpi-foot text-success">Confirmed sessions</span>
-          </article>
-          <article class="kpi-card">
-            <span class="kpi-label">Pending Requests</span>
-            <strong class="kpi-value"><?= (int) $kpis['pending'] ?></strong>
-            <span class="kpi-foot text-warning">Awaiting lecturer review</span>
-          </article>
-          <article class="kpi-card">
             <span class="kpi-label">Available Slots</span>
             <strong class="kpi-value"><?= (int) $kpis['available'] ?></strong>
             <span class="kpi-foot text-primary">Open for booking</span>
           </article>
           <article class="kpi-card">
+            <span class="kpi-label">Pending Approvals</span>
+            <strong class="kpi-value"><?= (int) $kpis['pending'] ?></strong>
+            <span class="kpi-foot text-warning">Awaiting lecturer review</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Approved Requests</span>
+            <strong class="kpi-value"><?= (int) $kpis['approved'] ?></strong>
+            <span class="kpi-foot text-success">Confirmed sessions</span>
+          </article>
+          <article class="kpi-card">
             <span class="kpi-label">Completed Sessions</span>
             <strong class="kpi-value"><?= (int) $kpis['completed'] ?></strong>
             <span class="kpi-foot text-muted">This semester</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Rejected Requests</span>
+            <strong class="kpi-value"><?= (int) $kpis['rejected'] ?></strong>
+            <span class="kpi-foot text-alert">This semester</span>
           </article>
         </div>
 

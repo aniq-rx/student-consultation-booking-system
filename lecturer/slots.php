@@ -194,7 +194,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
         icon: 'success',
         title: 'Slot Published!',
         text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        confirmButtonText: 'Great!',
+        confirmButtonText: 'Okey!',
         confirmButtonColor: '#2563eb'
     });
 </script>

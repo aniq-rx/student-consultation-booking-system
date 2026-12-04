@@ -198,6 +198,7 @@ body {
 .status-approved { background: var(--success-soft); color: var(--success); }
 .status-completed { background: var(--info-soft); color: var(--info); }
 .status-rejected { background: var(--danger-soft); color: var(--danger); }
+.status-cancelled{ background: var(--danger-soft); color: var(--danger); }
 .type-online { background: #ede9fe; color: #6d28d9; }
 .type-f2f { background: #e0f2fe; color: #0369a1; }
 
