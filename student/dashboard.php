@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'student';
 $activePage = 'dashboard';
 $pageTitle = 'Student Dashboard';
-$pageSubtitle = 'Track your consultation requests and upcoming academic sessions';
+// $pageSubtitle = 'Track your consultation requests and upcoming academic sessions';
 $topbarCta = ['label' => '+ Book Consultation', 'href' => 'slots.php'];
 
 include '../config/db.php';

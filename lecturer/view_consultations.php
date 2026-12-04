@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'lecturer';
 $activePage = 'consultations';
 $pageTitle = 'Upcoming Consultations';
-$pageSubtitle = 'View your scheduled consultations with students';
+// $pageSubtitle = 'View your scheduled consultations with students';
 
 if (!isset($_SESSION['staff_no'])) {
     echo "<script>

@@ -42,24 +42,43 @@ $is_available = 1; // Default to available when booking
     mysqli_stmt_close($checkStmt);
 
     if ($slotAlreadyBooked) {
-        $updateSql = "UPDATE consultation_booking
-                      SET matric_no = ?, reason = ?, status = 'Pending', lecturer_remarks = NULL
-                      WHERE slot_id = ?";
-        $updateStmt = mysqli_prepare($conn, $updateSql);
-        mysqli_stmt_bind_param($updateStmt, "ssi", $_SESSION['matric_no'], $topic, $slotId);
-        $updated = mysqli_stmt_execute($updateStmt);
-        mysqli_stmt_close($updateStmt);
+        // $updateSql = "UPDATE consultation_booking
+        //               SET matric_no = ?, reason = ?, status = 'Pending', lecturer_remarks = NULL
+        //               WHERE slot_id = ?";
+        // $updateStmt = mysqli_prepare($conn, $updateSql);
+        // mysqli_stmt_bind_param($updateStmt, "ssi", $_SESSION['matric_no'], $topic, $slotId);
+        // $updated = mysqli_stmt_execute($updateStmt);
+        // mysqli_stmt_close($updateStmt);
 
-        if ($updated) {
+        // if ($updated) {
+        //     $sqlUpdate = "UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?";
+        //     $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
+        //     mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
+        //     mysqli_stmt_execute($stmtUpdate);
+        //     mysqli_stmt_close($stmtUpdate);
+
+        //     $_SESSION['flash_success'] = "Booking updated for Slot #{$slotId} (Status: Pending).";
+        // } else {
+        //     $_SESSION['flash_error'] = "Unable to update the booking. Please try again.";
+        // }
+         $sql = "INSERT INTO consultation_booking
+                (matric_no, slot_id, reason, status, lecturer_remarks)
+                VALUES (?, ?, ?, 'Pending', NULL)";
+        $stmt = mysqli_prepare($conn, $sql);
+        mysqli_stmt_bind_param($stmt, "sis", $_SESSION['matric_no'], $slotId, $topic);
+        $inserted = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        if ($inserted) {
             $sqlUpdate = "UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?";
             $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
             mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
             mysqli_stmt_execute($stmtUpdate);
             mysqli_stmt_close($stmtUpdate);
 
-            $_SESSION['flash_success'] = "Booking updated for Slot #{$slotId} (Status: Pending).";
+            $_SESSION['flash_success'] = "Booking submitted for Slot #{$slotId} (Status: Pending).";
         } else {
-            $_SESSION['flash_error'] = "Unable to update the booking. Please try again.";
+            $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
         }
     } else {
         $sql = "INSERT INTO consultation_booking

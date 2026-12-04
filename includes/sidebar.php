@@ -28,7 +28,8 @@ $roleMeta = [
         'accent' => 'role-lecturer',
         'links' => [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⊞', 'href' => 'lecturer/dashboard.php', 'pill' => null],
-            ['id' => 'slots', 'label' => 'Manage Slots', 'icon' => '◷', 'href' => 'lecturer/slots.php', 'pill' => $navPill1 ?? 5],
+            ['id' => 'slots', 'label' => 'Add Slots', 'icon' => '◷', 'href' => 'lecturer/slots.php', 'pill' => $navPill1 ?? 5],
+            ['id' => 'view_slots', 'label' => 'View Slots', 'icon' => '👁', 'href' => 'lecturer/view_slots.php', 'pill' => $navPill1 ?? 5],
             ['id' => 'requests', 'label' => 'Booking Requests', 'icon' => '✓', 'href' => 'lecturer/requests.php', 'pill' => $navPill2 ?? 2],
             ['id' => 'consultations', 'label' => 'Upcoming Consult', 'icon' => '▣', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
         ]

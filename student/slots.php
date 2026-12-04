@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'student';
 $activePage = 'slots';
 $pageTitle = 'Available Consultation Slots';
-$pageSubtitle = 'Filter open lecturer slots by course, consultation type, or date';
+// $pageSubtitle = 'Filter open lecturer slots by course, consultation type, or date';
 
 $matric_no = $_SESSION['matric_no'] ?? '';
 if ($matric_no === '') {

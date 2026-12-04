@@ -62,21 +62,21 @@ try {
         throw new RuntimeException('Failed to prepare booking cancellation.');
     }
     $cancelStmt->bind_param('is', $bookingId, $matric_no);
-    $cancelStmt->execute();
+    $inserted = $cancelStmt->execute();
     $cancelStmt->close();
     
     // 3. Mark the consultation slot as available again
-    $slotStmt = $conn->prepare(
-        "UPDATE consultation_slot
-         SET is_available = 1
-         WHERE slot_id = ?"
-    );
-    if (!$slotStmt) {
-        throw new RuntimeException('Failed to prepare slot availability update.');
-    }
-    $slotStmt->bind_param('i', $slotId);
-    $slotStmt->execute();
-    $slotStmt->close();
+     if ($inserted) {
+            $sqlUpdate = "UPDATE consultation_slot SET is_available = 1 WHERE slot_id = ?";
+            $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
+            mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
+            mysqli_stmt_execute($stmtUpdate);
+            mysqli_stmt_close($stmtUpdate);
+
+            $_SESSION['flash_success'] = "Booking submitted for Slot #{$slotId} (Status: Pending).";
+        } else {
+            $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
+        }
 
     $conn->commit();
     $_SESSION['flash_success'] = "Booking #{$bookingId} has been successfully cancelled.";

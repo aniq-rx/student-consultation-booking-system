@@ -8,14 +8,8 @@ $basePath = '../';
 $role = 'lecturer';
 $activePage = 'dashboard';
 $pageTitle = 'Lecturer Dashboard';
-$pageSubtitle = 'Manage your consultation slots, review student requests, and view upcoming sessions';
-$topbarCta = ['label' => '+ Create Slot', 'href' => 'slots.php'];
-
-// $currentUser = [
-//     'name' => $_SESSION['user_name'] ?? 'Dr. Nurul Huda',
-//     'initials' => 'NH',
-//     'id_label' => 'Staff ID: ' . ($_SESSION['user_code'] ?? 'LEC101')
-// ];
+// $pageSubtitle = 'Manage your consultation slots, review student requests, and view upcoming sessions';
+$topbarCta = ['label' => 'Create Slot', 'href' => 'slots.php'];
 
 $name = $_SESSION['lecturer_name'] ?? 'Null';
 $staff_no = $_SESSION['staff_no'] ?? 'Null';

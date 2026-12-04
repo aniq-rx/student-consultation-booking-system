@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'lecturer';
 $activePage = 'slots';
 $pageTitle = 'Add Consultation Slots';
-$pageSubtitle = 'Create available Face-to-Face or Online consultation slots for students';
+// $pageSubtitle = 'Create available Face-to-Face or Online consultation slots for students';
 
 if(!isset($_SESSION['staff_no'])) {
         echo "<script>

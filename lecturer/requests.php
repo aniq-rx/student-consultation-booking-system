@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'lecturer';
 $activePage = 'requests';
 $pageTitle = 'Student Booking Requests';
-$pageSubtitle = 'Approve or reject incoming requests and mark approved sessions as completed';
+// $pageSubtitle = 'Approve or reject incoming requests and mark approved sessions as completed';
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
@@ -13,18 +13,6 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
 $statusFilter = $_GET['status'] ?? 'All';
 $tabs = ['All', 'Pending', 'Approved', 'Completed', 'Rejected'];
-
-// // TODO: Replace dummy requests with MySQL SELECT joined with users & consultation_slots
-// $dummyRequests = [
-//     ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-301', 'topic' => 'Double Booking Validation Logic', 'status' => 'Pending', 'remark' => ''],
-//     ['request_id' => 302, 'student' => 'Faris Haikal (295211)', 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '03:00 PM - 03:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'Test Cases Documentation', 'status' => 'Pending', 'remark' => ''],
-//     ['request_id' => 201, 'student' => 'Aina Sofea (294812)', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-201', 'topic' => 'D2 Software Design Review', 'status' => 'Approved', 'remark' => 'Please prepare diagrams.'],
-//     ['request_id' => 299, 'student' => 'Haziq Zulkifli (294711)', 'course' => 'STIWK2014', 'date' => '2026-11-18', 'time' => '09:00 AM - 09:30 AM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'topic' => 'D1 Requirements Scope Review', 'status' => 'Completed', 'remark' => 'Requirements approved.'],
-// ];
-
-// $requests = $statusFilter === 'All'
-//     ? $dummyRequests
-//     : array_filter($dummyRequests, fn($r) => $r['status'] === $statusFilter);
 
 $requests = [];
 $staffNo = $_SESSION['staff_no'] ?? '';

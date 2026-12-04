@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'student';
 $activePage = 'consultations';
 $pageTitle = 'My Consultations';
-$pageSubtitle = 'Monitor request statuses, join online meetings, or cancel bookings';
+// $pageSubtitle = 'Monitor request statuses, join online meetings, or cancel bookings';
 
 if (!isset($_SESSION['matric_no'])) {
     header("Location: login.php");
