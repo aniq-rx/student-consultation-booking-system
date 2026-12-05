@@ -88,12 +88,23 @@ $upcomingStmt->execute();
 $upcomingSessions = $upcomingStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $upcomingStmt->close();
 
-$pendingPreview = [
-    ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'topic' => 'Double Booking Validation Logic'],
-    ['request_id' => 302, 'student' => 'Faris Haikal (295211)', 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '03:00 PM - 03:30 PM', 'type' => 'Face-to-Face', 'topic' => 'Test Cases Documentation']
-];
+// $pendingPreview = [
+//     ['request_id' => 301, 'student' => 'Nurul Izzah (294990)', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'topic' => 'Double Booking Validation Logic'],
+//     ['request_id' => 302, 'student' => 'Faris Haikal (295211)', 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '03:00 PM - 03:30 PM', 'type' => 'Face-to-Face', 'topic' => 'Test Cases Documentation']
+// ];
 
-
+$pendingStmt = $conn->prepare("SELECT cb.*, cs.*, c.*, s.full_name
+  FROM consultation_booking cb
+  INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+  Inner JOIN course c ON cs.course_id = c.course_id
+  INNER JOIN student s ON cb.matric_no = s.matric_no
+  WHERE cs.staff_no = ? AND cb.status = 'Pending'
+  ORDER BY cs.slot_date ASC, cs.start_time ASC
+  LIMIT 2");
+$pendingStmt->bind_param('s', $staff_no);
+$pendingStmt->execute();
+$pendingPreview = $pendingStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$pendingStmt->close();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -179,7 +190,7 @@ $pendingPreview = [
                   ?> -->
                   <div class="spotlight-box">
                     <div class="spotlight-header">
-                      <span class="spotlight-lecturer"> <?= htmlspecialchars($consult['full_name']) ?> (<?= htmlspecialchars($consult['matric_no']) ?>)</span>
+                      <span class="spotlight-lecturer"><?= htmlspecialchars($consult['full_name']) ?> (<?= htmlspecialchars($consult['matric_no']) ?>)</span>
                       <span class="type-badge <?= htmlspecialchars($consult['consultation_type']) === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($consult['consultation_type']) ?></span>
                     </div>
                     <div class="spotlight-meta">
@@ -190,6 +201,7 @@ $pendingPreview = [
                     <?php if (htmlspecialchars($consult['consultation_type']) === 'Online' && !empty($consult['meeting_link'])): ?>
                       <div class="spotlight-actions">
                         <a href="<?= htmlspecialchars($consult['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Start Meeting</a>
+                        <button type="button" class="btn btn-ghost btn-sm" data-copy-link="<?= htmlspecialchars($consult['meeting_link']) ?>">Copy Link</button>                      
                       </div>
                     <?php endif; ?>
                   </div>
@@ -209,21 +221,25 @@ $pendingPreview = [
               </form>
             </div>
             <div class="table-wrap">
+              <?php if (empty($pendingPreview)): ?>
+                    <p class="text-muted">No pending student requests.</p>
+                  <?php else: ?>
               <table class="data-table">
                 <thead>
-                  <tr><th>Student</th><th>Schedule</th><th>Type</th><th>Topic</th></tr>
+                  <tr><th>Student</th><th>Schedule</th><th>Type</th><th>Reason</th></tr>
                 </thead>
                 <tbody>
-                  <?php foreach ($pendingPreview as $req): ?>
-                    <tr>
-                      <td><strong><?= htmlspecialchars($req['student']) ?></strong><br /><small class="text-muted"><?= htmlspecialchars($req['course']) ?></small></td>
-                      <td><?= htmlspecialchars($req['date']) ?><br /><small class="text-muted"><?= htmlspecialchars($req['time']) ?></small></td>
-                      <td><span class="type-badge <?= $req['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($req['type']) ?></span></td>
-                      <td><?= htmlspecialchars($req['topic']) ?></td>
-                    </tr>
-                  <?php endforeach; ?>
+                    <?php foreach ($pendingPreview as $req): ?>
+                      <tr>
+                        <td><strong><?= htmlspecialchars($req['full_name']) ?> (<?= htmlspecialchars($req['matric_no']) ?>)</strong><br /><small class="text-muted"><?= htmlspecialchars($req['course_code']) ?> - <?= htmlspecialchars($req['course_name']) ?></small></td>
+                        <td><?= htmlspecialchars(date('d/m/Y', strtotime($req['slot_date']))) ?><br /><small class="text-muted"><?= htmlspecialchars(date('h:i A', strtotime($req['start_time']))) ?> - <?= htmlspecialchars(date('h:i A', strtotime($req['end_time']))) ?></small></td>
+                        <td><span class="type-badge <?= $req['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($req['consultation_type']) ?></span></td>
+                        <td><?= htmlspecialchars($req['reason']) ?></td>
+                      </tr>
+                    <?php endforeach; ?>
                 </tbody>
               </table>
+              <?php endif; ?>
             </div>
           </article>
         </div>

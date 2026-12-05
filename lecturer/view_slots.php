@@ -85,7 +85,14 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                         <?= htmlspecialchars($slot['location'] ?? '') ?>
                       <?php endif; ?>
                     </td>
-                    <td><span class="status-badge status-<?= strtolower($slot['status']) ?>"><?= htmlspecialchars($slot['status']) ?></span></td>
+                    <td>
+                        <?php if (!empty($slot['status'])): ?>
+                          <span class="status-badge status-<?= htmlspecialchars(strtolower((string) $slot['status']), ENT_QUOTES, 'UTF-8') ?>">
+                          <?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php else: ?>
+                          <span class="text-muted">No booking</span>
+                        <?php endif; ?>
+                    </td>
                     <td><span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>"><?= $isAvailable ? 'Available' : 'Booked' ?></span></td>
                     <td><span class="type-badge <?= $slot['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['consultation_type']) ?></span></td>
                     <td>

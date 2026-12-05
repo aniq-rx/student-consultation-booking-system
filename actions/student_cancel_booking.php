@@ -22,6 +22,9 @@ if ($bookingId <= 0) {
     exit;
 }
 
+//Student can't cancel a booking before 1 hour of the consultation slot. Check if the booking is within 1 hour of the consultation slot.
+
+
 // Start the transaction so commit() and rollback() work properly
 $conn->begin_transaction();
 

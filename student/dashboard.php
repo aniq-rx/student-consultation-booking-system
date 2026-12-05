@@ -78,24 +78,48 @@ $navPill3 = $kpis['approved'];
 $navPill4 = $kpis['completed'];
 $navPill5 = $kpis['rejected'];
 
-$upcomingConsultation = [
-    'lecturer' => 'Dr. Nurul Huda',
-    'course' => 'STIWK2014',
-    'date' => '2026-11-26',
-    'time' => '02:00 PM - 02:30 PM',
-    'type' => 'Online',
-    'location' => 'Google Meet',
-    'meeting_link' => 'https://meet.google.com/uum-se-201',
-    'topic' => 'D2 Software Design Review (Use Case & ER Diagram)',
-    'status' => 'Approved'
-];
+// $upcomingConsultation = [
+//     'lecturer' => 'Dr. Nurul Huda',
+//     'course' => 'STIWK2014',
+//     'date' => '2026-11-26',
+//     'time' => '02:00 PM - 02:30 PM',
+//     'type' => 'Online',
+//     'location' => 'Google Meet',
+//     'meeting_link' => 'https://meet.google.com/uum-se-201',
+//     'topic' => 'D2 Software Design Review (Use Case & ER Diagram)',
+//     'status' => 'Approved'
+// ];
 
-$recentRequests = [
-    ['lecturer' => 'Dr. Nurul Huda', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'status' => 'Approved'],
-    ['lecturer' => 'Assoc. Prof. Dr. Hafizuddin', 'course' => 'STID3014', 'date' => '2026-11-28', 'time' => '04:00 PM - 04:30 PM', 'type' => 'Face-to-Face', 'status' => 'Pending'],
-    ['lecturer' => 'Dr. Syafiqah Roslan', 'course' => 'STIW2044', 'date' => '2026-11-20', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Face-to-Face', 'status' => 'Completed'],
-    ['lecturer' => 'Dr. Amirul Hakim', 'course' => 'STIW3084', 'date' => '2026-11-22', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'status' => 'Rejected']
-];
+$upcomingStmt = $conn->prepare("SELECT cb.*, cs.*, c.*, l.full_name
+  FROM consultation_booking cb
+  INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+  INNER JOIN lecturer l ON cs.staff_no = l.staff_no
+  INNER JOIN course c ON cs.course_id = c.course_id
+  WHERE cb.matric_no = ? AND cb.status = 'Approved'
+  ORDER BY cs.slot_date ASC, cs.start_time ASC
+  LIMIT 2");
+$upcomingStmt->bind_param('s', $matricNo);
+$upcomingStmt->execute();
+$upcomingConsultation = $upcomingStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$upcomingStmt->close();
+
+// $recentRequests = [
+//     ['lecturer' => 'Dr. Nurul Huda', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Online', 'status' => 'Approved'],
+//     ['lecturer' => 'Assoc. Prof. Dr. Hafizuddin', 'course' => 'STID3014', 'date' => '2026-11-28', 'time' => '04:00 PM - 04:30 PM', 'type' => 'Face-to-Face', 'status' => 'Pending'],
+//     ['lecturer' => 'Dr. Syafiqah Roslan', 'course' => 'STIW2044', 'date' => '2026-11-20', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Face-to-Face', 'status' => 'Completed'],
+//     ['lecturer' => 'Dr. Amirul Hakim', 'course' => 'STIW3084', 'date' => '2026-11-22', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'status' => 'Rejected']
+// ];
+$requestSlotStmt = $conn->prepare("SELECT cb.*, cs.*, c.*, l.full_name
+  FROM consultation_booking cb
+  INNER JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+  Inner JOIN course c ON cs.course_id = c.course_id
+  INNER JOIN lecturer l ON cs.staff_no = l.staff_no
+  WHERE cb.matric_no = ?
+  ORDER BY cs.slot_date ASC, cs.start_time ASC LIMIT 4");
+$requestSlotStmt->bind_param('s', $matricNo);
+$requestSlotStmt->execute();
+$bookingPreview = $requestSlotStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$requestSlotStmt->close();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -160,22 +184,31 @@ $recentRequests = [
               <h3>Next Upcoming Consultation</h3>
               <span class="status-badge status-approved">Approved</span>
             </div>
-            <div class="spotlight-box">
-              <div class="spotlight-header">
-                <span class="spotlight-lecturer"><?= htmlspecialchars($upcomingConsultation['lecturer']) ?></span>
-                <span class="type-badge <?= $upcomingConsultation['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($upcomingConsultation['type']) ?></span>
-              </div>
-              <div class="spotlight-meta">
-                <span><strong>Course:</strong> <?= htmlspecialchars($upcomingConsultation['course']) ?></span>
-                <span><strong>Schedule:</strong> <?= htmlspecialchars($upcomingConsultation['date']) ?> • <?= htmlspecialchars($upcomingConsultation['time']) ?></span>
-                <span><strong>Topic:</strong> <?= htmlspecialchars($upcomingConsultation['topic']) ?></span>
-                <span><strong>Platform:</strong> <?= htmlspecialchars($upcomingConsultation['location']) ?></span>
-              </div>
-              <div class="spotlight-actions">
-                <a href="<?= htmlspecialchars($upcomingConsultation['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Join Meeting</a>
-                <button type="button" class="btn btn-ghost btn-sm" data-copy-link="<?= htmlspecialchars($upcomingConsultation['meeting_link']) ?>">Copy Link</button>
-              </div>
-            </div>
+            <?php if (empty($upcomingConsultation)): ?>
+                <p class="text-muted">No upcoming approved consultations.</p>
+              <?php else: ?>
+                <?php foreach ($upcomingConsultation as $consult): ?>
+                <div class="spotlight-box">
+                  <div class="spotlight-header">
+                    <span class="spotlight-lecturer"><?= htmlspecialchars($consult['full_name']) ?></span>
+                    <span class="type-badge <?= $consult['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($consult['consultation_type']) ?></span>
+                  </div>
+                  <div class="spotlight-meta">
+                    <span><strong>Course:</strong> <?= htmlspecialchars($consult['course_code']) ?> <?= htmlspecialchars($consult['course_name']) ?></span>
+                    <span><strong>Date:</strong> <?= htmlspecialchars(date('d/m/Y', strtotime($consult['slot_date']))) ?></span>
+                    <span><strong>Time:</strong> <?= htmlspecialchars(date('h:i A', strtotime($consult['start_time']))) ?> - <?= htmlspecialchars(date('h:i A', strtotime($consult['end_time']))) ?></span>
+                    <span><strong>Remarks:</strong> <?= htmlspecialchars($consult['lecturer_remarks']) ?? 'No remarks provided.' ?></span>
+                    <span><strong>Platform:</strong> <?= htmlspecialchars($consult['location']) ?></span>
+                  </div>
+                  <?php if (htmlspecialchars($consult['consultation_type']) === 'Online' && !empty($consult['meeting_link'])): ?>
+                      <div class="spotlight-actions">
+                        <a href="<?= htmlspecialchars($consult['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Join Meeting</a>
+                        <button type="button" class="btn btn-ghost btn-sm" data-copy-link="<?= htmlspecialchars($consult['meeting_link']) ?>">Copy Link</button>                      
+                      </div>
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
           </article>
 
           <article class="panel">
@@ -184,21 +217,25 @@ $recentRequests = [
               <a href="consultations.php" class="link-btn">View all →</a>
             </div>
             <div class="table-wrap">
+              <?php if (empty($bookingPreview)): ?>
+                <p class="text-muted">No recent consultation requests.</p>
+              <?php else: ?>
               <table class="data-table">
                 <thead>
                   <tr><th>Lecturer</th><th>Schedule</th><th>Type</th><th>Status</th></tr>
                 </thead>
                 <tbody>
-                  <?php foreach ($recentRequests as $item): ?>
+                  <?php foreach ($bookingPreview as $item): ?>
                     <tr>
-                      <td><strong><?= htmlspecialchars($item['lecturer']) ?></strong><br /><small class="text-muted"><?= htmlspecialchars($item['course']) ?></small></td>
-                      <td><?= htmlspecialchars($item['date']) ?><br /><small class="text-muted"><?= htmlspecialchars($item['time']) ?></small></td>
-                      <td><span class="type-badge <?= $item['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($item['type']) ?></span></td>
+                      <td><strong><?= htmlspecialchars($item['full_name']) ?></strong><br /><small class="text-muted"><?= htmlspecialchars($item['course_code']) ?> <?= htmlspecialchars($item['course_name']) ?></small></td>
+                      <td><?= htmlspecialchars(date('d/m/Y', strtotime($item['slot_date']))) ?><br /><small class="text-muted"><?= htmlspecialchars(date('h:i A', strtotime($item['start_time']))) ?> - <?= htmlspecialchars(date('h:i A', strtotime($item['end_time']))) ?></small></td>
+                      <td><span class="type-badge <?= $item['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($item['consultation_type']) ?></span></td>
                       <td><span class="status-badge status-<?= strtolower($item['status']) ?>"><?= htmlspecialchars($item['status']) ?></span></td>
                     </tr>
                   <?php endforeach; ?>
                 </tbody>
               </table>
+              <?php endif; ?>
             </div>
           </article>
         </div>

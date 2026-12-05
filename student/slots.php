@@ -5,6 +5,7 @@ $basePath = '../';
 $role = 'student';
 $activePage = 'slots';
 $pageTitle = 'Available Consultation Slots';
+$redirectUrl = $_SESSION['redirect_url'] ?? 'consultations.php';
 // $pageSubtitle = 'Filter open lecturer slots by course, consultation type, or date';
 
 $matric_no = $_SESSION['matric_no'] ?? '';
@@ -192,18 +193,6 @@ if (isset($conn) && $conn instanceof mysqli) {
       <input type="hidden" id="modalSlotId" name="slot_id" value="" />
       <input type="hidden" id="matricNo" name="matric_no" value="<?= $_SESSION['matric_no'] ?>" />
       <input type="hidden" id="course_code" name="course_code" disabled/>
-        <!-- <div class="form-group">
-          <label for="course_code">Course Code</label>
-          <input type="text" id="course_code" name="course_code" disabled/>
-        </div> -->
-        <!-- <div class="form-group">
-          <label for="topic">Consultation Topic <span class="required">*</span></label>
-          <input type="text" id="topic" name="topic" minlength="5" placeholder="e.g. Review ER Diagram" required />
-        </div>
-        <div class="form-group">
-          <label for="notes">Additional Notes</label>
-          <textarea id="notes" name="notes" rows="3"></textarea>
-        </div> -->
         <div class="form-group">
           <label for="notes">Reason/Topic <span class="required">*</span></label>
           <textarea id="notes" name="topic" rows="3" minlength="5" placeholder="e.g. Review ER Diagram" required></textarea>
@@ -227,9 +216,14 @@ if (isset($conn) && $conn instanceof mysqli) {
           icon: 'success',
           title: 'Slot Booked!',
           // text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-          confirmButtonText: 'Great!',
-          confirmButtonColor: '#2563eb'
-      });
+          // confirmButtonText: 'Great!',
+          showConfirmButton: false,
+          confirmButtonColor: '#2563eb',
+          timer: 1500,
+          timerProgressBar: true
+      }).then(() => {
+          window.location.href = <?= json_encode($redirectUrl) ?>;
+      });;
   </script>
 
   <?php elseif ($flashError !== ''): ?>

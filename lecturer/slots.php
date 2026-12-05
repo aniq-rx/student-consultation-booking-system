@@ -46,7 +46,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
     $courseStmt->close();
 
     $stmt = $conn->prepare(
-        'SELECT cs.slot_id, c.course_code, cs.slot_date, cs.start_time, cs.end_time,
+        'SELECT cs.slot_id, c.course_code, c.course_name, cs.slot_date, cs.start_time, cs.end_time,
           cs.consultation_type, cs.location, cs.meeting_link, cs.is_available
          FROM consultation_slot AS cs
          JOIN course AS c ON c.course_id = cs.course_id
@@ -60,8 +60,8 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
     while ($row = $result->fetch_assoc()) {
         $mySlots[] = [
             'slot_id'      => $row['slot_id'],
-            'course'       => $row['course_code'],
-            'date'         => $row['slot_date'],
+            'course'       => $row['course_code'] . ' | ' . $row['course_name'],
+            'date'         => date('d/m/Y', strtotime($row['slot_date'])),
             'time'         => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
             'type'         => $row['consultation_type'],
             'location'     => $row['location'],
@@ -96,7 +96,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
         <section class="panel" style="margin-bottom: 24px;">
           <div class="panel-header">
             <h3>Create Available Consultation Slot</h3>
-            <span class="type-badge type-f2f">Mod 3: Consultation Type</span>
+            <!-- <span class="type-badge type-f2f">Mod 3: Consultation Type</span> -->
           </div>
 
           <form action="../actions/lecturer_create_slot.php" method="POST" class="slot-create-grid">
@@ -152,8 +152,8 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
             <article class="slot-card <?= $slot['is_booked'] ? 'is-booked' : '' ?>">
               <div class="slot-top">
                 <div>
-                  <div class="slot-lecturer"><?= htmlspecialchars($slot['course']) ?> • <?= htmlspecialchars($slot['date']) ?></div>
-                  <div class="slot-dept"><?= htmlspecialchars($slot['time']) ?></div>
+                  <div class="slot-lecturer"><?= htmlspecialchars($slot['course']) ?></div>
+                  <div class="slot-dept"><?= htmlspecialchars($slot['date']) ?> | <?= htmlspecialchars($slot['time']) ?></div>
                 </div>
                 <span class="status-badge <?= $slot['is_booked'] ? 'status-pending' : 'status-approved' ?>">
                   <?= $slot['is_booked'] ? 'Booked' : 'Open' ?>
