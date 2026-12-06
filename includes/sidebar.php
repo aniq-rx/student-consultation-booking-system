@@ -38,9 +38,9 @@ $roleMeta = [
         'accent' => 'role-admin',
         'links' => [
             ['id' => 'dashboard', 'label' => 'System Overview', 'icon' => '⊞', 'href' => 'admin/dashboard.php', 'pill' => null],
-            ['id' => 'users', 'label' => 'Manage Users', 'icon' => '👥', 'href' => 'admin/users.php', 'pill' => $navPill1 ?? 8],
-            ['id' => 'consultations', 'label' => 'All Consultations', 'icon' => '☰', 'href' => 'admin/consultations.php', 'pill' => $navPill2 ?? 6],
-            ['id' => 'courses', 'label' => 'All Courses', 'icon' => '📚', 'href' => 'admin/courses.php', 'pill' => $navPill3 ?? 4],
+            ['id' => 'users', 'label' => 'Manage Users', 'icon' => '👥', 'href' => 'admin/users.php', 'pill' => null],
+            ['id' => 'consultations', 'label' => 'All Consultations', 'icon' => '☰', 'href' => 'admin/consultations.php', 'pill' => null],
+            ['id' => 'courses', 'label' => 'All Courses', 'icon' => '📚', 'href' => 'admin/courses.php', 'pill' => null],
         ]
     ]
 ];

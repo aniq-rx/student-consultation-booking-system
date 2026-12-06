@@ -1,7 +1,11 @@
 <?php
 session_start();
-// TODO: Enforce admin session & include ../config/db.php
-// if (($_SESSION['role'] ?? '') !== 'admin') { header("Location: ../login.php"); exit; }
+require_once __DIR__ . '/../config/db.php';
+
+if (($_SESSION['role'] ?? '') !== 'admin') {
+    header("Location: ../login.php");
+    exit;
+}
 
 $basePath = '../';
 $role = 'admin';
@@ -16,27 +20,55 @@ $currentUser = [
     'id_label' => 'Admin ID: ' . ($_SESSION['user_code'] ?? 'ADM001')
 ];
 
-// TODO: Replace dummy stats with SQL COUNT() queries
-$stats = [
-    'total_students' => 142,
-    'total_lecturers' => 18,
-    'active_slots' => 24,
-    'total_bookings' => 64
+$countQueries = [
+    'total_students' => "SELECT COUNT(*) AS count FROM student",
+    'total_lecturers' => "SELECT COUNT(*) AS count FROM lecturer",
+    'active_slots' => "SELECT COUNT(*) AS count FROM consultation_slot WHERE is_available = 1",
+    'total_bookings' => "SELECT COUNT(*) AS count FROM consultation_booking"
 ];
+$stats = [];
+foreach ($countQueries as $key => $sql) {
+    $row = $conn->query($sql)->fetch_assoc();
+    $stats[$key] = (int) ($row['count'] ?? 0);
+}
 
-$statusBreakdown = [
-    ['label' => 'Approved', 'count' => 22, 'percent' => 34, 'class' => 'bar-success'],
-    ['label' => 'Pending', 'count' => 14, 'percent' => 22, 'class' => 'bar-warning'],
-    ['label' => 'Completed', 'count' => 21, 'percent' => 33, 'class' => 'bar-info'],
-    ['label' => 'Rejected', 'count' => 7, 'percent' => 11, 'class' => 'bar-danger'],
+$statusBreakdown = [];
+$statusConfig = [
+    'Approved' => 'bar-success',
+    'Pending' => 'bar-warning',
+    'Completed' => 'bar-info',
+    'Rejected' => 'bar-danger'
 ];
+foreach ($statusConfig as $label => $class) {
+    $stmt = $conn->prepare("SELECT COUNT(*) AS count FROM consultation_booking WHERE status = ?");
+    $stmt->bind_param('s', $label);
+    $stmt->execute();
+    $count = (int) ($stmt->get_result()->fetch_assoc()['count'] ?? 0);
+    $stmt->close();
+    $percent = $stats['total_bookings'] > 0 ? (int) round(($count / $stats['total_bookings']) * 100) : 0;
+    $statusBreakdown[] = ['label' => $label, 'count' => $count, 'percent' => $percent, 'class' => $class];
+}
 
-$recentActivity = [
-    ['actor' => 'Aina Sofea (Student)', 'action' => 'Requested STIWK2014 Online slot with Dr. Nurul Huda', 'time' => '15 mins ago'],
-    ['actor' => 'Dr. Nurul Huda (Lecturer)', 'action' => 'Published 2 new consultation slots for Week 10', 'time' => '1 hour ago'],
-    ['actor' => 'Assoc. Prof. Dr. Hafizuddin (Lecturer)', 'action' => 'Approved consultation request #205', 'time' => '3 hours ago'],
-    ['actor' => 'Admin (ADM001)', 'action' => 'Registered new lecturer account LEC105', 'time' => 'Yesterday'],
-];
+$activitySql = "SELECT cb.booking_id, cb.status, cb.booked_at, s.full_name AS student_name,
+                       l.full_name AS lecturer_name, c.course_code
+                FROM consultation_booking cb
+                JOIN student s ON cb.matric_no = s.matric_no
+                JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+                JOIN lecturer l ON cs.staff_no = l.staff_no
+                JOIN course c ON cs.course_id = c.course_id
+                ORDER BY cb.booked_at DESC
+                LIMIT 5";
+$recentActivity = [];
+$activityResult = $conn->query($activitySql);
+if ($activityResult) {
+    while ($row = $activityResult->fetch_assoc()) {
+        $recentActivity[] = [
+            'actor' => $row['student_name'] . ' (Student)',
+            'action' => "Requested {$row['course_code']} with {$row['lecturer_name']} — {$row['status']}",
+            'time' => date('M d, Y H:i', strtotime($row['booked_at']))
+        ];
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

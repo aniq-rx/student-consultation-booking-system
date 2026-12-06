@@ -35,9 +35,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
     mysqli_stmt_close($stmt_lecturer);
 
+    // CHECK ADMINS TABLE
+    $sql_admin = "SELECT * FROM admin WHERE username = ?";
+    $stmt_admin = mysqli_prepare($conn, $sql_admin);
+    mysqli_stmt_bind_param($stmt_admin, "s", $username);
+    mysqli_stmt_execute($stmt_admin);
+    $result_admin = mysqli_stmt_get_result($stmt_admin);
+    $admin = mysqli_fetch_assoc($result_admin);
+    mysqli_stmt_close($stmt_admin);
+
 
     // 3. VALIDATE ACCOUNT
-    if ($student && $lecturer) {
+    if (($student && $lecturer) || ($student && $admin) || ($lecturer && $admin)) {
         $_SESSION['login_error'] = "Duplicate username. Please contact administrator.";
     } 
     // NOTE: Switch to password_verify($password, $student['password']) once passwords are hashed
@@ -59,7 +68,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
 
         $_SESSION['login_success'] = "Welcome, " . $lecturer['full_name'] . "!";
         $_SESSION['redirect_url'] = "lecturer/dashboard.php";
-    } 
+    }
+    elseif ($admin && $password === $admin['password']) {
+        session_regenerate_id(true);
+        $_SESSION['admin_id'] = $admin['admin_id'];
+        $_SESSION['admin_name'] = $admin['full_name'];
+        $_SESSION['admin_initials'] = 'AD';
+        $_SESSION['role'] = 'admin';
+
+        $_SESSION['login_success'] = "Welcome, " . $admin['full_name'] . "!";
+        $_SESSION['redirect_url'] = "admin/dashboard.php";
+    }
     else {
         $_SESSION['login_error'] = "Invalid username or password.";
     }

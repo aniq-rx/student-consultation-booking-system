@@ -1,5 +1,12 @@
 <?php
 session_start();
+require_once __DIR__ . '/../config/db.php';
+
+if (($_SESSION['role'] ?? '') !== 'admin') {
+    header("Location: ../login.php");
+    exit;
+}
+
 $basePath = '../';
 $role = 'admin';
 $activePage = 'consultations';
@@ -9,20 +16,43 @@ $pageSubtitle = 'Audit all student-lecturer consultation bookings across the sys
 $statusFilter = $_GET['status'] ?? 'All';
 $typeFilter = $_GET['type'] ?? 'All';
 
-// TODO: Replace dummy data with MySQL JOIN across consultation_requests, consultation_slots, and users
-$dummyRecords = [
-    ['id' => 201, 'student' => 'Aina Sofea (294812)', 'lecturer' => 'Dr. Nurul Huda', 'course' => 'STIWK2014', 'date' => '2026-11-26', 'time' => '02:00 PM', 'type' => 'Online', 'status' => 'Approved'],
-    ['id' => 202, 'student' => 'Aina Sofea (294812)', 'lecturer' => 'Assoc. Prof. Dr. Hafizuddin', 'course' => 'STID3014', 'date' => '2026-11-28', 'time' => '04:00 PM', 'type' => 'Face-to-Face', 'status' => 'Pending'],
-    ['id' => 203, 'student' => 'Aina Sofea (294812)', 'lecturer' => 'Dr. Syafiqah Roslan', 'course' => 'STIW2044', 'date' => '2026-11-20', 'time' => '11:00 AM', 'type' => 'Face-to-Face', 'status' => 'Completed'],
-    ['id' => 204, 'student' => 'Aina Sofea (294812)', 'lecturer' => 'Dr. Amirul Hakim', 'course' => 'STIW3084', 'date' => '2026-11-22', 'time' => '10:00 AM', 'type' => 'Online', 'status' => 'Rejected'],
-    ['id' => 301, 'student' => 'Nurul Izzah (294990)', 'lecturer' => 'Dr. Nurul Huda', 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '10:00 AM', 'type' => 'Online', 'status' => 'Pending'],
-];
-
-$records = array_filter($dummyRecords, function ($r) use ($statusFilter, $typeFilter) {
-    $mStatus = $statusFilter === 'All' || $r['status'] === $statusFilter;
-    $mType = $typeFilter === 'All' || $r['type'] === $typeFilter;
-    return $mStatus && $mType;
-});
+$sql = "SELECT cb.booking_id AS id, s.full_name AS student_name, s.matric_no,
+               l.full_name AS lecturer_name, c.course_code, cs.slot_date AS date,
+               cs.start_time, cs.consultation_type AS type, cb.status
+        FROM consultation_booking cb
+        JOIN student s ON cb.matric_no = s.matric_no
+        JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+        JOIN lecturer l ON cs.staff_no = l.staff_no
+        JOIN course c ON cs.course_id = c.course_id
+        WHERE 1=1";
+$params = [];
+$types = '';
+if ($statusFilter !== 'All') {
+    $sql .= " AND cb.status = ?";
+    $types .= 's';
+    $params[] = $statusFilter;
+}
+if ($typeFilter !== 'All') {
+    $sql .= " AND cs.consultation_type = ?";
+    $types .= 's';
+    $params[] = $typeFilter;
+}
+$sql .= " ORDER BY cs.slot_date DESC, cs.start_time DESC";
+$stmt = $conn->prepare($sql);
+if ($params) {
+    $stmt->bind_param($types, ...$params);
+}
+$stmt->execute();
+$result = $stmt->get_result();
+$records = [];
+while ($row = $result->fetch_assoc()) {
+    $row['student'] = $row['student_name'] . ' (' . $row['matric_no'] . ')';
+    $row['lecturer'] = $row['lecturer_name'];
+    $row['course'] = $row['course_code'];
+    $row['time'] = date('h:i A', strtotime($row['start_time']));
+    $records[] = $row;
+}
+$stmt->close();
 ?>
 <!DOCTYPE html>
 <html lang="en">

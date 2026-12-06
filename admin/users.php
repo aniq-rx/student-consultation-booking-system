@@ -1,5 +1,12 @@
 <?php
 session_start();
+require_once __DIR__ . '/../config/db.php';
+
+if (($_SESSION['role'] ?? '') !== 'admin') {
+    header("Location: ../login.php");
+    exit;
+}
+
 $basePath = '../';
 $role = 'admin';
 $activePage = 'users';
@@ -12,18 +19,24 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
 $roleFilter = $_GET['role'] ?? 'All';
 
-// TODO: Replace dummy users with MySQL SELECT * FROM users
-$dummyUsers = [
-    ['user_id' => 1, 'code' => '294812', 'name' => 'Aina Sofea', 'email' => 'aina.sofea@student.uum.edu.my', 'role' => 'student', 'department' => 'Software Engineering', 'status' => 'Active'],
-    ['user_id' => 2, 'code' => '295104', 'name' => 'Muhammad Danish', 'email' => 'm.danish@student.uum.edu.my', 'role' => 'student', 'department' => 'Software Engineering', 'status' => 'Active'],
-    ['user_id' => 3, 'code' => 'LEC101', 'name' => 'Dr. Nurul Huda', 'email' => 'nurulhuda@uum.edu.my', 'role' => 'lecturer', 'department' => 'Software Engineering', 'status' => 'Active'],
-    ['user_id' => 4, 'code' => 'LEC102', 'name' => 'Assoc. Prof. Dr. Hafizuddin', 'email' => 'hafizuddin@uum.edu.my', 'role' => 'lecturer', 'department' => 'Database Systems', 'status' => 'Active'],
-    ['user_id' => 5, 'code' => 'ADM001', 'name' => 'System Administrator', 'email' => 'admin@uum.edu.my', 'role' => 'admin', 'department' => 'IT Services', 'status' => 'Active'],
+$users = [];
+$selectedRole = strtolower($roleFilter);
+$queries = [
+    'student' => ["SELECT matric_no AS code, full_name AS name, email, '' AS department FROM student ORDER BY full_name", 'student'],
+    'lecturer' => ["SELECT staff_no AS code, full_name AS name, email, department FROM lecturer ORDER BY full_name", 'lecturer'],
+    'admin' => ["SELECT admin_id AS code, full_name AS name, email, 'IT Services' AS department FROM admin ORDER BY full_name", 'admin']
 ];
-
-$users = $roleFilter === 'All'
-    ? $dummyUsers
-    : array_filter($dummyUsers, fn($u) => $u['role'] === strtolower($roleFilter));
+foreach ($queries as $roleName => [$sql, $mappedRole]) {
+    if ($roleFilter !== 'All' && $selectedRole !== $roleName) continue;
+    $result = $conn->query($sql);
+    if ($result) {
+        while ($row = $result->fetch_assoc()) {
+            $row['role'] = $mappedRole;
+            $row['status'] = 'Active';
+            $users[] = $row;
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -107,7 +120,8 @@ $users = $roleFilter === 'All'
                     <td>
                       <?php if ($u['role'] !== 'admin'): ?>
                         <form action="../actions/admin_delete_user.php" method="POST" onsubmit="return confirm('Delete this user?');">
-                          <input type="hidden" name="user_id" value="<?= (int) $u['user_id'] ?>" />
+                          <input type="hidden" name="user_code" value="<?= htmlspecialchars($u['code']) ?>" />
+                          <input type="hidden" name="user_role" value="<?= htmlspecialchars($u['role']) ?>" />
                           <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
                         </form>
                       <?php else: ?>
