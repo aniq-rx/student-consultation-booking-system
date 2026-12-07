@@ -24,13 +24,16 @@ if ($code === '' || $name === '' || $email === '') {
 }
 
 $department = trim($_POST['department'] ?? '');
-$username = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $code));
+// $username = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $code));
+$username = trim($_POST['username'] ?? '');
 $password = '123';
 
 try {
     if ($role === 'student') {
-        $stmt = $conn->prepare("INSERT INTO student (matric_no, full_name, username, password, email) VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param('sssss', $code, $name, $username, $password, $email);
+        $stmt = $conn->prepare("INSERT INTO student 
+        (matric_no, full_name, username, password, email, department) 
+        VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param('ssssss', $code, $name, $username, $password, $email, $department);
     } elseif ($role === 'lecturer') {
         $stmt = $conn->prepare("INSERT INTO lecturer (staff_no, full_name, username, password, email, department, office_location) VALUES (?, ?, ?, ?, ?, ?, '')");
         $stmt->bind_param('ssssss', $code, $name, $username, $password, $email, $department);

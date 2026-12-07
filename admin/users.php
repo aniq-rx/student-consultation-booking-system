@@ -73,7 +73,15 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
             </div>
             <div class="form-group">
               <label for="email">University Email <span class="required">*</span></label>
-              <input type="email" id="email" name="email" placeholder="name@uum.edu.my" required />
+              <input type="email" id="email" name="email" value="@soc.uum.edu.my" placeholder="name@uum.edu.my" required />
+            </div>
+            <div class="form-group">
+              <label for="username">Username <span class="required">*</span></label>
+              <input type="text" id="username" name="username" placeholder="e.g. ahmad_faiz" required />
+            </div>
+            <div class="form-group">
+              <label for="department">Department / Program</label>
+              <input type="text" id="department" name="department" placeholder="e.g. Software Engineering" />
             </div>
             <div class="form-group">
               <label for="user_role">Role <span class="required">*</span></label>
@@ -82,10 +90,6 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
                 <option value="lecturer">Lecturer</option>
                 <option value="admin">Admin</option>
               </select>
-            </div>
-            <div class="form-group">
-              <label for="department">Department / Program</label>
-              <input type="text" id="department" name="department" placeholder="e.g. Software Engineering" />
             </div>
             <div class="form-group" style="justify-content: flex-end;">
               <button type="submit" class="btn btn-primary">+ Register User</button>

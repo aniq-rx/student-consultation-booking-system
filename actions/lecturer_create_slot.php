@@ -23,6 +23,12 @@ if ($courseId === '' || $slotDate === '' || $startTime === '' || $endTime === ''
     exit;
 }
 
+if ($slotDate < date('Y-m-d')) {
+    $_SESSION['flash_error'] = 'Please select a future date for the consultation slot.';
+    header("Location: ../lecturer/slots.php");
+    exit;
+}
+
 // MODIFICATION 3 — CONSULTATION TYPE VALIDATION
 if ($endTime <= $startTime) {
     $_SESSION['flash_error'] = "End time must be later than start time.";

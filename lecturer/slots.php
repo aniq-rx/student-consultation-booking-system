@@ -19,12 +19,6 @@ $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
-// TODO: Replace dummy slots with MySQL SELECT for this lecturer_id
-// $mySlots = [
-//     ['slot_id' => 101, 'course' => 'STIWK2014', 'date' => '2026-11-27', 'time' => '10:00 AM - 10:30 AM', 'type' => 'Online', 'location' => 'Google Meet', 'meeting_link' => 'https://meet.google.com/uum-se-101', 'is_booked' => false],
-//     ['slot_id' => 103, 'course' => 'STIWK2014', 'date' => '2026-11-28', 'time' => '11:00 AM - 11:30 AM', 'type' => 'Online', 'location' => 'Microsoft Teams', 'meeting_link' => 'https://teams.microsoft.com/l/meetup-join/se-103', 'is_booked' => true],
-//     ['slot_id' => 106, 'course' => 'STIWK2014', 'date' => '2026-11-29', 'time' => '02:00 PM - 02:30 PM', 'type' => 'Face-to-Face', 'location' => 'SOC Building, Room 4.02', 'meeting_link' => '', 'is_booked' => false],
-// ];
 
 $staff_no = $_SESSION['staff_no'] ?? 0;
 $mySlots = [];
@@ -99,7 +93,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
             <!-- <span class="type-badge type-f2f">Mod 3: Consultation Type</span> -->
           </div>
 
-          <form action="../actions/lecturer_create_slot.php" method="POST" class="slot-create-grid">
+          <form id="slotCreateForm" action="../actions/lecturer_create_slot.php" method="POST" class="slot-create-grid">
             <div class="form-group">
               <label for="course_code">Course Code <span class="required">*</span></label>
               <select id="course_code" name="course_code" required>

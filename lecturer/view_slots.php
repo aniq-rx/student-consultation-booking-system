@@ -20,7 +20,7 @@ $staff_no = trim((string) ($_SESSION['staff_no'] ?? ''));
 $query = "
     SELECT cs.*, course.course_code, course.course_name, cb.status
     FROM consultation_slot AS cs
-    LeFT JOIN consultation_booking AS cb ON cs.slot_id = cb.slot_id
+    LEFT JOIN consultation_booking AS cb ON cs.slot_id = cb.slot_id
     LEFT JOIN course ON cs.course_id = course.course_id
     WHERE cs.staff_no = ?
     ORDER BY cs.slot_date ASC, cs.start_time ASC
