@@ -7,6 +7,14 @@ $activePage = 'requests';
 $pageTitle = 'Student Booking Requests';
 // $pageSubtitle = 'Approve or reject incoming requests and mark approved sessions as completed';
 
+if(!isset($_SESSION['staff_no'])) {
+        echo "<script>
+            alert('You must be logged in first');
+            window.location.href='../index.php';
+        </script>";
+    exit();
+    }
+    
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);

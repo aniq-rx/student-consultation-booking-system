@@ -9,6 +9,15 @@ $role = 'lecturer';
 $activePage = 'dashboard';
 $pageTitle = 'Lecturer Dashboard';
 // $pageSubtitle = 'Manage your consultation slots, review student requests, and view upcoming sessions';
+
+if(!isset($_SESSION['staff_no'])) {
+        echo "<script>
+            alert('You must be logged in first');
+            window.location.href='../index.php';
+        </script>";
+    exit();
+    }
+    
 $topbarCta = ['label' => 'Create Slot', 'href' => 'slots.php'];
 
 $name = $_SESSION['lecturer_name'] ?? 'Null';

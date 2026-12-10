@@ -7,10 +7,13 @@ $activePage = 'consultations';
 $pageTitle = 'My Consultations';
 // $pageSubtitle = 'Monitor request statuses, join online meetings, or cancel bookings';
 
-if (!isset($_SESSION['matric_no'])) {
-    header("Location: login.php");
+if(!isset($_SESSION['matric_no'])) {
+        echo "<script>
+            alert('You must be logged in first');
+            window.location.href='../index.php';
+        </script>";
     exit();
-}
+    }
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';

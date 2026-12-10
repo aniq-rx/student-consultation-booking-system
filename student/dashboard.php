@@ -10,6 +10,14 @@ $topbarCta = ['label' => '+ Book Consultation', 'href' => 'slots.php'];
 
 include '../config/db.php';
 
+if(!isset($_SESSION['matric_no'])) {
+        echo "<script>
+            alert('You must be logged in first');
+            window.location.href='../index.php';
+        </script>";
+    exit();
+    }
+
 // Store retrieved data into variables
 $name = $_SESSION['student_name'] ?? 'Null';
 $matricNo = $_SESSION['matric_no'] ?? 'Null';

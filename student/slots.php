@@ -8,14 +8,22 @@ $pageTitle = 'Available Consultation Slots';
 $redirectUrl = $_SESSION['redirect_url'] ?? 'consultations.php';
 // $pageSubtitle = 'Filter open lecturer slots by course, consultation type, or date';
 
-$matric_no = $_SESSION['matric_no'] ?? '';
-if ($matric_no === '') {
-    echo "<script>
-        alert('You must be logged in first');
-        window.location.href='../index.php';
-    </script>";
+if(!isset($_SESSION['matric_no'])) {
+        echo "<script>
+            alert('You must be logged in first');
+            window.location.href='../index.php';
+        </script>";
     exit();
-}
+    }
+
+$matric_no = $_SESSION['matric_no'] ?? '';
+// if ($matric_no === '') {
+//     echo "<script>
+//         alert('You must be logged in first');
+//         window.location.href='../index.php';
+//     </script>";
+//     exit();
+// }
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
