@@ -88,7 +88,7 @@ if ($role === 'lecturer') {
   </style>
 <aside class="sidebar <?= $cfg['accent'] ?>" id="sidebar">
   <div class="sidebar-header">
-    <div class="logo-mark">SCBS</div>
+    <img class="logo-mark" src="<?= htmlspecialchars($basePath) ?>assets/icons/scbs.png" alt="SCBS">
     <div>
       <div class="logo-title">Consultation Booking System</div>
       <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
