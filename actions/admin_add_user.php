@@ -12,19 +12,26 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$code = trim($_POST['matric_or_staff_id'] ?? '');
+$user_id = trim($_POST['matric_or_staff_id'] ?? '');
+
+if (!preg_match('/^\d{6}$/', $user_id)) {
+    $_SESSION['flash_error'] = "User ID must contain exactly 6 digits (for example, 309732).";
+    header("Location: ../admin/users.php");
+    exit;
+}
+
 $name = trim($_POST['full_name'] ?? '');
 $email = trim($_POST['email'] ?? '');
 $role = $_POST['user_role'] ?? 'student';
 
-if ($code === '' || $name === '' || $email === '') {
+if ($user_id === '' || $name === '' || $email === '') {
     $_SESSION['flash_error'] = "Please complete all required user fields.";
     header("Location: ../admin/users.php");
     exit;
 }
 
 $department = trim($_POST['department'] ?? '');
-// $username = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $code));
+// $username = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $user_id));
 $username = trim($_POST['username'] ?? '');
 $password = '123';
 
@@ -33,20 +40,20 @@ try {
         $stmt = $conn->prepare("INSERT INTO student 
         (matric_no, full_name, username, password, email, department) 
         VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param('ssssss', $code, $name, $username, $password, $email, $department);
+        $stmt->bind_param('ssssss', $user_id, $name, $username, $password, $email, $department);
     } elseif ($role === 'lecturer') {
         $stmt = $conn->prepare("INSERT INTO lecturer (staff_no, full_name, username, password, email, department, office_location) VALUES (?, ?, ?, ?, ?, ?, '')");
-        $stmt->bind_param('ssssss', $code, $name, $username, $password, $email, $department);
+        $stmt->bind_param('ssssss', $user_id, $name, $username, $password, $email, $department);
     } elseif ($role === 'admin') {
         $stmt = $conn->prepare("INSERT INTO admin (admin_id, full_name, username, password, email) VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param('sssss', $code, $name, $username, $password, $email);
+        $stmt->bind_param('sssss', $user_id, $name, $username, $password, $email);
     } else {
         throw new InvalidArgumentException('Invalid user role.');
     }
 
     $stmt->execute();
     $stmt->close();
-    $_SESSION['flash_success'] = "{$role} account '{$name}' ({$code}) registered successfully.";
+    $_SESSION['flash_success'] = "User: {$role} account for {$name} ({$user_id}) registered successfully.";
 } catch (mysqli_sql_exception $e) {
     $_SESSION['flash_error'] = "Could not register user. The ID, username, or email may already exist.";
 } catch (InvalidArgumentException $e) {

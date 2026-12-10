@@ -46,6 +46,7 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
   <title>Manage Users — Admin Portal</title>
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -142,5 +143,30 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
     </div>
   </div>
   <script src="../js/ui.js"></script>
+  <!-- SweetAlert2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <?php if ($flashSuccess !== ''): ?>
+  <script>
+      Swal.fire({
+          icon: 'success',
+          title: 'Add user successfully!',
+          text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+          confirmButtonText: 'Okey!',
+          confirmButtonColor: '#2563eb'
+      });
+  </script>
+
+  <?php elseif ($flashError !== ''): ?>
+  <script>
+      Swal.fire({
+          icon: 'error',
+          title: 'Oops! Something went wrong',
+          text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+          confirmButtonText: 'Try Again',
+          confirmButtonColor: '#dc2626'
+      });
+  </script>
+  <?php endif; ?>
 </body>
 </html>

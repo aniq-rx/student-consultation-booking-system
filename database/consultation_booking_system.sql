@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.3
+-- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 06, 2026 at 07:41 AM
--- Server version: 10.11.19-MariaDB
--- PHP Version: 8.5.13
+-- Generation Time: Dec 10, 2026 at 04:59 AM
+-- Server version: 10.4.32-MariaDB
+-- PHP Version: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -40,6 +40,7 @@ CREATE TABLE `admin` (
 --
 
 INSERT INTO `admin` (`admin_id`, `full_name`, `username`, `password`, `email`) VALUES
+('123456', 'Aniq', 'admin2', '123', 'aniq@soc.uum.edu.my'),
 ('ADM001', 'System Administrator', 'admin', '123', 'admin@uum.edu.my'),
 ('ADM002', 'Siti Aminah', 'siti_admin', '123', 'siti.aminah@uum.edu.my');
 
@@ -60,6 +61,13 @@ CREATE TABLE `consultation_booking` (
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `consultation_booking`
+--
+
+INSERT INTO `consultation_booking` (`booking_id`, `matric_no`, `slot_id`, `reason`, `status`, `lecturer_remarks`, `booked_at`, `updated_at`) VALUES
+(1, '309732', 1, 'request slot booking', 'Cancelled', '', '2026-12-09 16:54:52', '2026-12-09 16:57:59');
+
 -- --------------------------------------------------------
 
 --
@@ -79,6 +87,13 @@ CREATE TABLE `consultation_slot` (
   `is_available` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `consultation_slot`
+--
+
+INSERT INTO `consultation_slot` (`slot_id`, `course_id`, `staff_no`, `slot_date`, `start_time`, `end_time`, `consultation_type`, `location`, `meeting_link`, `is_available`, `created_at`) VALUES
+(1, 6, 'STF001', '2026-12-11', '14:00:00', '16:59:00', 'Face-to-Face', 'Foyer SOC', NULL, 0, '2026-12-09 16:50:39');
 
 -- --------------------------------------------------------
 
@@ -173,19 +188,22 @@ CREATE TABLE `student` (
   `full_name` varchar(100) NOT NULL,
   `username` varchar(50) NOT NULL,
   `password` varchar(255) NOT NULL,
-  `email` varchar(100) NOT NULL
+  `email` varchar(100) NOT NULL,
+  `department` varchar(100) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `student`
 --
 
-INSERT INTO `student` (`matric_no`, `full_name`, `username`, `password`, `email`) VALUES
-('294711', 'Haziq Zulkifli', 'haziq_zulkifli', '123', 'haziq_zulkifli@student.uum.edu.my'),
-('294812', 'Aina Sofea', 'aina_sofea', '123', 'aina_sofea@student.uum.edu.my'),
-('294990', 'Nurul Izzah', 'nurul_izzah', '123', 'nurul_izzah@student.uum.edu.my'),
-('295211', 'Faris Haikal', 'faris_haikal', '123', 'faris_haikal@student.uum.edu.my'),
-('309732', 'Muhammad Aniq Raizal bin Abdullah', 'aniq_raizal', '123', 'aniq_raizal@student.uum.edu.my');
+INSERT INTO `student` (`matric_no`, `full_name`, `username`, `password`, `email`, `department`) VALUES
+('294711', 'Haziq Zulkifli', 'haziq_zulkifli', '123', 'haziq_zulkifli@student.uum.edu.my', NULL),
+('294812', 'Aina Sofea', 'aina_sofea', '123', 'aina_sofea@student.uum.edu.my', NULL),
+('294990', 'Nurul Izzah', 'nurul_izzah', '123', 'nurul_izzah@student.uum.edu.my', NULL),
+('295211', 'Faris Haikal', 'faris_haikal', '123', 'faris_haikal@student.uum.edu.my', NULL),
+('309732', 'Muhammad Aniq Raizal bin Abdullah', 'aniq_raizal', '123', 'aniq_raizal@student.uum.edu.my', NULL),
+('309734', 'Jun Hwa', 'jun_hwa', '123', 'jun_hwa@soc.uum.edu.my', 'SE'),
+('309735', 'Amin Aiman', 'amin_aiman', '123', 'amin_aiman@soc.uum.edu.my', 'SE');
 
 --
 -- Indexes for dumped tables
@@ -254,13 +272,13 @@ ALTER TABLE `student`
 -- AUTO_INCREMENT for table `consultation_booking`
 --
 ALTER TABLE `consultation_booking`
-  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `consultation_slot`
 --
 ALTER TABLE `consultation_slot`
-  MODIFY `slot_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `slot_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `course`
@@ -272,7 +290,7 @@ ALTER TABLE `course`
 -- AUTO_INCREMENT for table `enrollment`
 --
 ALTER TABLE `enrollment`
-  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- Constraints for dumped tables
