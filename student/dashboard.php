@@ -127,6 +127,7 @@ $requestSlotStmt->close();
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Student Dashboard — ConsultBook</title>
+  <link rel="icon" type="image/png" href="/student-consultation-booking-system/assets/icons/scbs.png">
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/dashboard.css" />
 </head>

@@ -99,6 +99,7 @@ if (isset($conn) && $conn instanceof mysqli) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Available Slots — Student Portal</title>
+  <link rel="icon" type="image/png" href="/student-consultation-booking-system/assets/icons/scbs.png">
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/slots.css" />
 </head>

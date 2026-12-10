@@ -15,6 +15,7 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
   <title>Sign In — Student Consultation Booking System</title>
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/login.css" />
+  <link rel="icon" type="image/png" href="/student-consultation-booking-system/assets/icons/scbs.png">
 </head>
 <body class="login-body">
   <main class="login-card">
