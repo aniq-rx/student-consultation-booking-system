@@ -44,6 +44,7 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Manage Users — Admin Portal</title>
+  <link rel="icon" type="image/png" href="/student-consultation-booking-system/assets/icons/scbs.png">
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/admin.css" />
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

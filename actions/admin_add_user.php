@@ -13,16 +13,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $user_id = trim($_POST['matric_or_staff_id'] ?? '');
+$name = trim($_POST['full_name'] ?? '');
+$email = trim($_POST['email'] ?? '');
+$role = $_POST['user_role'] ?? 'student';
 
-if (!preg_match('/^\d{6}$/', $user_id)) {
-    $_SESSION['flash_error'] = "User ID must contain exactly 6 digits (for example, 309732).";
+if ($role === 'student' && !preg_match('/^\d{6}$/', $user_id)) {
+    $_SESSION['flash_error'] = "Student matric number must contain exactly 6 digits (for example, 309732).";
     header("Location: ../admin/users.php");
     exit;
 }
 
-$name = trim($_POST['full_name'] ?? '');
-$email = trim($_POST['email'] ?? '');
-$role = $_POST['user_role'] ?? 'student';
+if (($role === 'lecturer' && !preg_match('/^(?:\d{6}|LEC\d{3})$/', $user_id)) ||
+    ($role === 'admin' && !preg_match('/^(?:\d{6}|ADM\d{3})$/', $user_id))) {
+    $_SESSION['flash_error'] = "Use a 6-digit ID, or use LEC001 for lecturers and ADM001 for admins.";
+    header("Location: ../admin/users.php");
+    exit;
+}
 
 if ($user_id === '' || $name === '' || $email === '') {
     $_SESSION['flash_error'] = "Please complete all required user fields.";
