@@ -79,8 +79,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("modalSlotId").value = btn.dataset.slotId;
         document.getElementById("course_code").value = btn.dataset.course;
         document.getElementById("bookingSlotSummary").innerHTML = `
-          <strong>${btn.dataset.lecturer}</strong> (${btn.dataset.course})<br />
-          ${btn.dataset.schedule}<br />
+          <strong>${btn.dataset.lecturer}</strong><br />  
+          Course: <strong>${btn.dataset.course} | ${btn.dataset.courseN} </strong><br />
+          Date: <strong>${btn.dataset.slotDate}</strong><br />
+          Time: <strong>${btn.dataset.slotTime}</strong><br />
           Type: <strong>${btn.dataset.type}</strong> (${btn.dataset.location})
         `;
         bookingModal.classList.remove("hidden");
@@ -131,6 +133,19 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
+
+  // 8. Lecturer: Open Reject Modal
+  const approveModal = document.getElementById("approveModal");
+  if (approveModal) {
+    document.querySelectorAll("[data-open-approve]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("approveRequestId").value = btn.dataset.requestId;
+        document.getElementById("approveModalStudent").textContent =
+          `Provide a reason for approving ${btn.dataset.student}'s consultation request.`;
+        approveModal.classList.remove("hidden");
+      });
+    });
+  }
   
 
   // 9. Close Any Modal
@@ -145,7 +160,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const eyeSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
   const eyeOffSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById(btn.dataset.togglePassword);
+      if (!input) return;
+
+      const isVisible = input.type === "password";
+      input.type = isVisible ? "text" : "password";
+      btn.innerHTML = isVisible ? eyeOffSVG : eyeSVG;
+      btn.setAttribute("aria-label", isVisible ? "Hide password" : "Show password");
+      btn.setAttribute("aria-pressed", String(isVisible));
+    });
+  });
+
   const dateInput = document.getElementById("slot_date");
 
   if (dateInput) {
@@ -165,5 +192,4 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
-});
 });

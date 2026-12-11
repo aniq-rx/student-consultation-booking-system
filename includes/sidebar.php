@@ -90,7 +90,7 @@ if ($role === 'lecturer') {
   <div class="sidebar-header">
     <img class="logo-mark" src="<?= htmlspecialchars($basePath) ?>assets/icons/scbs.png" alt="SCBS">
     <div>
-      <div class="logo-title">Consultation Booking System</div>
+      <div class="logo-title">Student Consultation Booking System</div>
       <div class="logo-subtitle"><?= htmlspecialchars($cfg['portal']) ?></div>
     </div>
     <button type="button" class="sidebar-close" aria-label="Close sidebar" onclick="document.getElementById('sidebar').classList.remove('open'); document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');">&times;</button>

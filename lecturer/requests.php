@@ -29,14 +29,15 @@ if ($staffNo === '') {
 } else {
     $sql = "SELECT cb.booking_id AS booking_id,
        CONCAT(student.full_name, ' (', student.matric_no, ')') AS student,
-       course.course_code AS course,
+       course.course_code AS  course_code,
+       course.course_name AS course_name,
        cs.slot_date AS request_date,
            TIME_FORMAT(cs.start_time, '%h:%i %p') AS start_time,
            TIME_FORMAT(cs.end_time, '%h:%i %p') AS end_time,
            cs.consultation_type AS type,
            cs.location,
            cs.meeting_link,
-       cb.reason AS topic,
+       cb.reason AS reason,
        cb.status,
        cb.lecturer_remarks AS remark
      FROM consultation_booking cb
@@ -95,47 +96,107 @@ if ($staffNo === '') {
         </div>
 
         <div class="consultations-list">
-          <?php foreach ($requests as $req): ?>
-            <article class="consultation-card">
-              <div class="consultation-main">
-                <div class="consultation-header">
-                  <span class="consultation-topic"><?= htmlspecialchars($req['topic']) ?></span>
-                  <span class="status-badge status-<?= strtolower($req['status']) ?>"><?= htmlspecialchars($req['status']) ?></span>
-                  <span class="type-badge <?= $req['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($req['type']) ?></span>
+          <?php if (empty($requests)): ?>
+            <div class="empty-state">
+              <div class="empty-icon">📥</div>
+              <h3>No <?= $statusFilter !== 'All' ? htmlspecialchars(strtolower($statusFilter)) : '' ?> booking requests</h3>
+              <p>Student consultation requests matching this filter will appear here.</p>
+            </div>
+          <?php else: ?>
+            <?php foreach ($requests as $req): 
+              $timestamp = strtotime($req['date']);
+              $dayNum = date('d', $timestamp);
+              $monthShort = strtoupper(date('M', $timestamp));
+              $dayName = date('D', $timestamp);
+              $statusSlug = strtolower($req['status']);
+            ?>
+              <article class="consultation-card status-border-<?= $statusSlug ?>">
+                <!-- Left: Visual Calendar Badge -->
+                <div class="date-badge">
+                  <span class="date-month"><?= $monthShort ?></span>
+                  <span class="date-day"><?= $dayNum ?></span>
+                  <span class="date-weekday"><?= $dayName ?></span>
                 </div>
-                <div class="consultation-meta"><strong>Student:</strong> <?= htmlspecialchars($req['student']) ?> • <?= htmlspecialchars($req['course']) ?></div>
-                <div class="consultation-meta"><strong>Schedule:</strong> <?= htmlspecialchars($req['date']) ?> • <?= htmlspecialchars($req['time']) ?> • <?= htmlspecialchars($req['location']) ?></div>
-                <?php if (!empty($req['remark'])): ?>
-                  <div class="remark-box"><strong>Your Remark:</strong> <?= htmlspecialchars($req['remark']) ?></div>
-                <?php endif; ?>
-              </div>
 
-              <!-- Modification 1: Pending -> Approved -> Completed, Pending -> Rejected -->
-              <div class="consultation-actions">
-                <?php if ($req['status'] === 'Pending'): ?>
-                  <form action="../actions/lecturer_update_request.php" method="POST">
-                    <input type="hidden" name="booking_id" value="<?= (int) $req['booking_id'] ?>" />
-                    <input type="hidden" name="new_status" value="Approved" />
-                    <button type="submit" class="btn btn-primary btn-sm">Approve</button>
-                  </form>
-                  <button type="button" class="btn btn-danger btn-sm"
-                    data-open-reject
-                    data-request-id="<?= (int) $req['booking_id'] ?>"
-                    data-student="<?= htmlspecialchars($req['student']) ?>">
-                    Reject
-                  </button>
-                <?php elseif ($req['status'] === 'Approved'): ?>
-                  <form action="../actions/lecturer_update_request.php" method="POST">
-                    <input type="hidden" name="booking_id" value="<?= (int) $req['booking_id'] ?>" />
-                    <input type="hidden" name="new_status" value="Completed" />
-                    <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
-                  </form>
-                <?php else: ?>
-                  <span class="text-muted" style="font-size: 0.82rem;">No further action</span>
-                <?php endif; ?>
-              </div>
-            </article>
-          <?php endforeach; ?>
+                <!-- Middle: Course, Reason, Student, Time & Location -->
+                <div class="consultation-main">
+                  <div class="consultation-top-row">
+                    <span class="course-code-pill"><?= htmlspecialchars($req['course_code']) ?></span>
+                    <h3 class="consultation-topic"><?= htmlspecialchars($req['course_name']) ?></h3>
+                  </div>
+
+                  <div class="consultation-details-grid">
+                    <div class="detail-item">
+                      <span class="detail-label">Student</span>
+                      <span class="detail-value">🎓 <?= htmlspecialchars($req['student']) ?></span>
+                    </div>
+                    <div class="detail-item">
+                      <span class="detail-label">Time</span>
+                      <span class="detail-value">🕒 <?= htmlspecialchars($req['time']) ?></span>
+                    </div>
+                    <div class="detail-item">
+                      <span class="detail-label"><?= $req['type'] === 'Online' ? 'Platform' : 'Location' ?></span>
+                      <span class="detail-value">📍 <?= htmlspecialchars($req['location'] ?? 'N/A') ?></span>
+                    </div>
+                  </div>
+
+                  <?php if (!empty($req['reason'])): ?>
+                    <div class="topic-note">
+                      <strong>Reason:</strong> <?= htmlspecialchars($req['reason']) ?>
+                    </div>
+                  <?php endif; ?>
+
+                  <?php if (!empty($req['remark'])): ?>
+                    <div class="remark-box <?= $statusSlug === 'rejected' ? 'rejected' : '' ?>">
+                      <strong>Your Remark:</strong> <?= htmlspecialchars($req['remark']) ?>
+                    </div>
+                  <?php endif; ?>
+                </div>
+
+                <!-- Right: Status Badges & Lecturer Action Buttons -->
+                <div class="consultation-side">
+                  <div class="badge-group">
+                    <span class="status-badge status-<?= $statusSlug ?>">
+                      <span class="status-dot"></span><?= htmlspecialchars($req['status']) ?>
+                    </span>
+                    <span class="type-badge <?= $req['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>">
+                      <?= $req['type'] === 'Online' ? '💻 Online' : '🏫 Face-to-Face' ?>
+                    </span>
+                  </div>
+
+                  <div class="consultation-actions">
+                    <?php if ($req['status'] === 'Pending'): ?>
+                      <button type="button" class="btn btn-primary btn-sm"
+                        data-open-approve
+                        data-request-id="<?= (int) $req['booking_id'] ?>"
+                        data-student="<?= htmlspecialchars($req['student']) ?>">
+                        Approve
+                      </button>
+                      <button type="button" class="btn btn-danger btn-sm"
+                        data-open-reject
+                        data-request-id="<?= (int) $req['booking_id'] ?>"
+                        data-student="<?= htmlspecialchars($req['student']) ?>">
+                        Reject
+                      </button>
+                    <?php elseif ($req['status'] === 'Approved'): ?>
+                      <?php if ($req['type'] === 'Online' && !empty($req['meeting_link'])): ?>
+                        <a href="<?= htmlspecialchars($req['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+                          Join ↗
+                        </a>
+                      <?php endif; ?>
+                      <form action="../actions/lecturer_update_request.php" method="POST">
+                        <input type="hidden" name="booking_id" value="<?= (int) $req['booking_id'] ?>" />
+                        <input type="hidden" name="new_status" value="Completed" />
+                        <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
+                      </form>
+                    <?php else: ?>
+                      <span class="text-muted" style="font-size: 0.82rem;">No further action</span>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
       </main>
     </div>
@@ -153,8 +214,8 @@ if ($staffNo === '') {
         <input type="hidden" id="approveRequestId" name="booking_id" value="" />
         <input type="hidden" name="new_status" value="Approved" />
         <div class="form-group">
-          <label for="lecturer_remark">Reason / Remark for Student <span class="required">*</span></label>
-          <textarea id="lecturer_remark" name="lecturer_remark" rows="3" placeholder="e.g. Faculty meeting clash. Please choose another slot." required></textarea>
+          <label for="approve_lecturer_remark">Remark / Instructions for Student <span class="required">*</span></label>
+          <textarea id="approve_lecturer_remark" name="lecturer_remark" rows="3" placeholder="e.g. Approved. Please bring your project draft or join 5 minutes early." required></textarea>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close-modal="approveModal">Cancel</button>

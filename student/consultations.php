@@ -34,15 +34,17 @@ if ($matric_no === '') {
 } else {
     $sql = "SELECT 
                 cb.booking_id AS booking_id,
-                CONCAT(lecturer.full_name, ' (', lecturer.staff_no, ')') AS lecturer, -- Display lecturer name with staff number
-                course.course_code AS course,
+                -- CONCAT(lecturer.full_name, ' (', lecturer.staff_no, ')') AS lecturer, -- Display lecturer name with staff number
+                lecturer.full_name AS lecturer,
+                course.course_code AS course_code,
+                course.course_name AS course_name,
                 cs.slot_date AS request_date,
                 TIME_FORMAT(cs.start_time, '%h:%i %p') AS start_time,
                 TIME_FORMAT(cs.end_time, '%h:%i %p') AS end_time,
                 cs.consultation_type AS type,
                 cs.location,
                 cs.meeting_link,
-                cb.reason AS topic,
+                cb.reason AS reason,
                 cb.status,
                 cb.lecturer_remarks AS remark
             FROM consultation_booking cb
@@ -103,35 +105,93 @@ if ($matric_no === '') {
         </div>
 
         <div class="consultations-list">
-          <?php foreach ($requests as $item): ?>
-            <article class="consultation-card">
-              <div class="consultation-main">
-                <div class="consultation-header">
-                  <span class="consultation-topic"><?= htmlspecialchars($item['topic']) ?></span>
-                  <span class="status-badge status-<?= strtolower($item['status']) ?>"><?= htmlspecialchars($item['status']) ?></span>
-                  <span class="type-badge <?= $item['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($item['type']) ?></span>
+          <?php if (empty($requests)): ?>
+            <div class="empty-state">
+              <div class="empty-icon">📅</div>
+              <h3>No <?= $statusFilter !== 'All' ? htmlspecialchars(strtolower($statusFilter)) : '' ?> consultations found</h3>
+              <p>Your scheduled or past consultation requests under this filter will appear here.</p>
+            </div>
+          <?php else: ?>
+            <?php foreach ($requests as $item): 
+              $timestamp = strtotime($item['date']);
+              $dayNum = date('d', $timestamp);
+              $monthShort = strtoupper(date('M', $timestamp));
+              $dayName = date('D', $timestamp);
+              $statusSlug = strtolower($item['status']);
+            ?>
+              <article class="consultation-card status-border-<?= $statusSlug ?>">
+                <!-- Left: Visual Calendar Badge -->
+                <div class="date-badge">
+                  <span class="date-month"><?= $monthShort ?></span>
+                  <span class="date-day"><?= $dayNum ?></span>
+                  <span class="date-weekday"><?= $dayName ?></span>
                 </div>
-                <div class="consultation-meta"><strong><?= htmlspecialchars($item['lecturer']) ?></strong> (<?= htmlspecialchars($item['course']) ?>) • <?= htmlspecialchars($item['date']) ?> • <?= htmlspecialchars($item['time']) ?></div>
-                <div class="consultation-meta"><?= $item['type'] === 'Online' ? 'Platform' : 'Location' ?>: <strong><?= htmlspecialchars($item['location'] ?? 'N/A') ?></strong></div>
-                <?php if (!empty($item['remark'])): ?>
-                  <div class="remark-box <?= $item['status'] === 'Rejected' ? 'rejected' : '' ?>"><strong>Lecturer Remark:</strong> <?= htmlspecialchars($item['remark']) ?></div>
-                <?php endif; ?>
-              </div>
-              <div class="consultation-actions">
-                <?php if ($item['status'] === 'Approved' && $item['type'] === 'Online' && !empty($item['meeting_link'])): ?>
-                  <a href="<?= htmlspecialchars($item['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Join Meeting</a>
-                <?php endif; ?>
-                <?php if (in_array($item['status'], ['Pending', 'Approved'], true)): ?>
-                  <button type="button" class="btn btn-ghost btn-sm"
-                    data-open-cancel
-                    data-request-id="<?= (int) $item['booking_id'] ?>"
-                    data-summary="<?= htmlspecialchars($item['date'] . ' (' . $item['time'] . ') with ' . $item['lecturer']) ?>">
-                    Cancel Booking
-                  </button>
-                <?php endif; ?>
-              </div>
-            </article>
-          <?php endforeach; ?>
+
+                <!-- Middle: Course, Lecturer, Time & Location -->
+                <div class="consultation-main">
+                  <div class="consultation-top-row">
+                    <span class="course-code-pill"><?= htmlspecialchars($item['course_code']) ?></span>
+                    <h3 class="consultation-topic"><?= htmlspecialchars($item['course_name']) ?></h3>
+                  </div>
+
+                  <div class="consultation-details-grid">
+                    <div class="detail-item">
+                      <span class="detail-label">Lecturer</span>
+                      <span class="detail-value"><?= htmlspecialchars($item['lecturer']) ?></span>
+                    </div>
+                    <div class="detail-item">
+                      <span class="detail-label">Time</span>
+                      <span class="detail-value">🕒 <?= htmlspecialchars($item['time']) ?></span>
+                    </div>
+                    <div class="detail-item">
+                      <span class="detail-label"><?= $item['type'] === 'Online' ? 'Platform' : 'Location' ?></span>
+                      <span class="detail-value">📍 <?= htmlspecialchars($item['location'] ?? 'N/A') ?></span>
+                    </div>
+                  </div>
+
+                  <?php if (!empty($item['reason'])): ?>
+                    <div class="topic-note">
+                      <strong>Reason:</strong> <?= htmlspecialchars($item['reason']) ?>
+                    </div>
+                  <?php endif; ?>
+
+                  <?php if (!empty($item['remark'])): ?>
+                    <div class="remark-box <?= $statusSlug === 'rejected' ? 'rejected' : '' ?>">
+                      <strong>Lecturer Remark:</strong> <?= htmlspecialchars($item['remark']) ?>
+                    </div>
+                  <?php endif; ?>
+                </div>
+
+                <!-- Right: Status Badges & Interactive Actions -->
+                <div class="consultation-side">
+                  <div class="badge-group">
+                    <span class="status-badge status-<?= $statusSlug ?>">
+                      <span class="status-dot"></span><?= htmlspecialchars($item['status']) ?>
+                    </span>
+                    <span class="type-badge <?= $item['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>">
+                      <?= $item['type'] === 'Online' ? '💻 Online' : '🏫 Face-to-Face' ?>
+                    </span>
+                  </div>
+
+                  <div class="consultation-actions">
+                    <?php if ($item['status'] === 'Approved' && $item['type'] === 'Online' && !empty($item['meeting_link'])): ?>
+                      <a href="<?= htmlspecialchars($item['meeting_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                        Join Meeting ↗
+                      </a>
+                    <?php endif; ?>
+                    <?php if (in_array($item['status'], ['Pending'], true)): ?>
+                      <button type="button" class="btn btn-danger-outline btn-sm"
+                        data-open-cancel
+                        data-request-id="<?= (int) $item['booking_id'] ?>"
+                        data-summary="<?= htmlspecialchars($item['date'] . ' (' . $item['time'] . ') with ' . $item['lecturer']) ?>">
+                        Cancel Booking
+                      </button>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              </article>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
       </main>
     </div>

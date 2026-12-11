@@ -15,30 +15,13 @@ $is_available = 1; // Default to available when booking
 
 // MODIFICATION 2 — PREVENT DOUBLE BOOKING
     if ($is_available === 0) {
-        $_SESSION['flash_error'] = "This consultation slot is no longer available.";
+        $_SESSION['flash_error'] = "This consultation slot has already been booked by another student. Please select a different slot.";
         header("Location: ../student/slots.php");
         exit;
     }
 
     if ($slotId <= 0 || strlen($topic) < 5) {
         $_SESSION['flash_error'] = "Please enter a valid slot and topic (at least 5 characters).";
-        header("Location: ../student/slots.php");
-        exit;
-    }
-
-    //prevent two students from booking the same slot at the same time
-    $checkExistTimeDateBook = $conn->prepare(
-        "SELECT slot_id, matric_no, booked_at
-         FROM consultation_booking
-         WHERE slot_id = ? "
-    );
-    $checkExistTimeDateBook->bind_param("i", $slotId);
-    $checkExistTimeDateBook->execute();
-    $result = $checkExistTimeDateBook->get_result();
-    $slotDetails = $result->fetch_assoc();
-
-    if ($slotDetails) {
-        $_SESSION['flash_error'] = "This consultation slot has already been booked by another student.";
         header("Location: ../student/slots.php");
         exit;
     }

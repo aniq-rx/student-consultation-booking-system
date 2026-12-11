@@ -47,16 +47,21 @@ if (isset($conn) && $conn instanceof mysqli) {
             cs.end_time,
             cs.consultation_type,
             cs.location,
-            cs.is_available
+            cs.is_available,
+            MAX(CASE WHEN b.matric_no = ? THEN 1 ELSE 0 END) AS booked_by_student
         FROM consultation_slot AS cs
         INNER JOIN course AS c ON c.course_id = cs.course_id
         INNER JOIN enrollment AS e ON e.course_id = c.course_id
         LEFT JOIN lecturer AS l ON l.staff_no = cs.staff_no
+        LEFT JOIN consultation_booking AS b 
+            ON b.slot_id = cs.slot_id 
+            AND b.matric_no = ?
+            AND b.status NOT IN ('Cancelled', 'Rejected')
         WHERE e.matric_no = ?
     ";
 
-    $params = [$matric_no];
-    $types = 's';
+    $params = [$matric_no, $matric_no, $matric_no];
+    $types = 'sss';
 
     if ($search !== '') {
         $sql .= " AND (c.course_code LIKE ? OR l.full_name LIKE ?)";
@@ -78,7 +83,7 @@ if (isset($conn) && $conn instanceof mysqli) {
         $types .= 's';
     }
 
-    $sql .= " ORDER BY cs.slot_date ASC, cs.start_time ASC";
+    $sql .= " GROUP BY cs.slot_id ORDER BY cs.slot_date ASC, cs.start_time ASC";
 
     $stmt = $conn->prepare($sql);
     $stmt->bind_param($types, ...$params);
@@ -87,15 +92,16 @@ if (isset($conn) && $conn instanceof mysqli) {
 
     while ($row = $result->fetch_assoc()) {
         $slots[] = [
-            'slot_id'      => $row['slot_id'],
-            'lecturer'     => $row['lecturer_name'],
-            'course_name'  => $row['course_name'],
-            'course'       => $row['course_code'],
-            'date'         => $row['slot_date'],
-            'time'         => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
-            'type'         => $row['consultation_type'],
-            'location'     => $row['location'],
-            'is_available' => (bool) $row['is_available'],
+            'slot_id'           => $row['slot_id'],
+            'lecturer'          => $row['lecturer_name'],
+            'course_name'       => $row['course_name'],
+            'course'            => $row['course_code'],
+            'date'              => $row['slot_date'],
+            'time'              => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
+            'type'              => $row['consultation_type'],
+            'location'          => $row['location'],
+            'is_available'      => (bool) $row['is_available'],
+            'booked_by_student' => (bool) $row['booked_by_student'],
         ];
     }
     $stmt->close();
@@ -166,6 +172,7 @@ if (isset($conn) && $conn instanceof mysqli) {
                   <span><strong>Time:</strong> <?= htmlspecialchars($slot['time']) ?></span>
                   <span><strong><?= $slot['type'] === 'Online' ? 'Platform' : 'Location' ?>:</strong> <?= htmlspecialchars($slot['location']) ?></span>
                 </div>
+                <!-- slot modal request (data) -->
                 <div class="slot-footer">
                   <span class="type-badge <?= $slot['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['type']) ?></span>
                   <?php if ($slot['is_available']): ?>
@@ -174,13 +181,17 @@ if (isset($conn) && $conn instanceof mysqli) {
                       data-slot-id="<?= (int) $slot['slot_id'] ?>"
                       data-lecturer="<?= htmlspecialchars($slot['lecturer']) ?>"
                       data-course="<?= htmlspecialchars($slot['course']) ?>"
-                      data-schedule="<?= htmlspecialchars($slot['date'] . ' • ' . $slot['time']) ?>"
+                      data-course-n="<?= htmlspecialchars($slot['course_name']) ?>"
+                      data-slot-date="<?= htmlspecialchars(date('d/m/Y', strtotime($slot['date']))) ?>"
+                      data-slot-time="<?= htmlspecialchars($slot['time']) ?>"
                       data-type="<?= htmlspecialchars($slot['type']) ?>"
                       data-location="<?= htmlspecialchars($slot['location']) ?>">
                       Request Slot
                     </button>
-                  <?php else: ?>
-                    <span class="text-muted" style="font-size: 0.8rem;">Unavailable</span>
+                    <?php else: ?>
+                      <span class="text-muted" style="font-size: 0.8rem;">
+                        <?= $slot['booked_by_student'] ? 'You booked this slot' : 'Unavailable' ?>
+                      </span>
                   <?php endif; ?>
                 </div>
               </article>

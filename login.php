@@ -19,8 +19,10 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
 </head>
 <body class="login-body">
   <main class="login-card">
-    <h1 style="text-align: center;">Consultation Booking Portal</h1>
-    <p class="login-subtitle" style="text-align: center;">Sign in as a Student, Lecturer, or Administrator to access your dashboard.</p>
+    <img src="/student-consultation-booking-system/assets/icons/scbs.png" alt="Student Consultation Booking System" style="display: block; width: 80px; height: 80px; margin: 0 auto 16px; object-fit: contain;" />
+    <h3 style="text-align: center;">Universiti Utara Malaysia</h3>
+    <h2 style="text-align: center;">Student Consultation Booking System</h2>
+    <p class="login-subtitle" style="text-align: center;">Sign in as a Student, Lecturer to access your consultation.</p>
 
     <form action="actions/login_process.php" method="POST">
       <input type="hidden" name="form_type" value="login" />
@@ -74,4 +76,5 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
   </script>
   <?php endif; ?>
 </body>
+
 </html>
