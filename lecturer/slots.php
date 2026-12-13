@@ -164,9 +164,9 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
               <div class="slot-footer">
                 <span class="type-badge <?= $slot['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['type']) ?></span>
                 <?php if (!$slot['is_booked']): ?>
-                  <form action="../actions/lecturer_delete_slot.php" method="POST">
+                  <form class="delete-slot-form" action="../actions/lecturer_delete_slot.php" method="POST">
                     <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>" />
-                    <button type="submit" class="btn btn-ghost btn-sm">Delete Slot</button>
+                    <button type="submit" class="btn btn-danger btn-sm">Delete Slot</button>
                   </form>
                 <?php else: ?>
                   <span class="text-muted" style="font-size: 0.8rem;">Locked (Booked)</span>
@@ -180,8 +180,30 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
   </div>
   <script src="../js/ui.js"></script>
 
-<!-- SweetAlert2 CDN -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+  document.querySelectorAll('.delete-slot-form').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        Swal.fire({
+          title: 'Delete Slot?',
+          text: 'This slot will be deleted.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, delete slot',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#6b7280'
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            HTMLFormElement.prototype.submit.call(form);
+          }
+        });
+      });
+    });
+</script>
 
 <?php if ($flashSuccess !== ''): ?>
 <script>
@@ -189,8 +211,10 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
         icon: 'success',
         title: 'Slot Published!',
         text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-        confirmButtonText: 'Okey!',
-        confirmButtonColor: '#2563eb'
+        showConfirmButton: false,
+        confirmButtonColor: '#2563eb',
+        timer: 2000,
+        timerProgressBar: true
     });
 </script>
 

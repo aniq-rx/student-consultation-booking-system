@@ -22,8 +22,36 @@ if ($bookingId <= 0) {
     exit;
 }
 
-//Student can't cancel a booking before 1 hour of the consultation slot. Check if the booking is within 1 hour of the consultation slot.
+// A student must leave at least 2 hours before the consultation starts.
+// If the booking is within 2 hours of the consultation slot, cancellation is denied.
+$timezone = new DateTimeZone('Asia/Kuala_Lumpur');
+$currentDateTime = new DateTime('now', $timezone);
+$startTimeQuery = $conn->prepare(
+    "SELECT cs.slot_date, cs.start_time
+     FROM consultation_booking cb
+     INNER JOIN consultation_slot cs ON cs.slot_id = cb.slot_id
+     WHERE cb.booking_id = ? AND cb.matric_no = ?"
+);
+$startTimeQuery->bind_param('is', $bookingId, $matric_no);
+$startTimeQuery->execute();
+$startTimeResult = $startTimeQuery->get_result();
+$startTime = $startTimeResult->fetch_assoc();
+$startTimeQuery->close();
 
+//
+if ($startTime) {
+    $slotDateTime = new DateTime($startTime['slot_date'] . ' ' . $startTime['start_time'], $timezone);
+    $interval = $currentDateTime->diff($slotDateTime); //calculate the difference between current time and slot time
+    if ($interval->invert === 0 && $interval->h < 2 && $interval->days === 0) { // 0 means future, 1 means the slot is in the past, check h<2 that the slot is fewer than 2 hours
+        $_SESSION['flash_error'] = 'You cannot cancel a booking within 2 hours of the consultation start time.';
+        header("Location: ../student/consultations.php");
+        exit;
+    }
+} else {
+    $_SESSION['flash_error'] = 'Booking not found or access denied.';
+    header("Location: ../student/consultations.php");
+    exit;
+}
 
 // Start the transaction so commit() and rollback() work properly
 $conn->begin_transaction();
@@ -31,9 +59,10 @@ $conn->begin_transaction();
 try {
     // Fetch the booking details to ensure it belongs to the logged-in student and is cancellable
     $stmt = $conn->prepare(
-        "SELECT slot_id, status
-         FROM consultation_booking
-         WHERE booking_id = ? AND matric_no = ?
+        "SELECT b.slot_id, b.status, s.slot_date, s.start_time
+         FROM consultation_booking b
+         INNER JOIN consultation_slot s ON s.slot_id = b.slot_id
+         WHERE b.booking_id = ? AND b.matric_no = ?
          FOR UPDATE"
     );
     if (!$stmt) {
@@ -82,7 +111,7 @@ try {
         }
 
     $conn->commit();
-    $_SESSION['flash_success'] = "Booking #{$bookingId} has been successfully cancelled.";
+    $_SESSION['flash_success'] = "Booking has been successfully cancelled.";
 } catch (Throwable $e) {
     $conn->rollback();
     $_SESSION['flash_error'] = 'Could not cancel the booking. Please try again. Database error: ' . $e->getMessage();

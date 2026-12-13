@@ -184,7 +184,7 @@ if ($staffNo === '') {
                           Join ↗
                         </a>
                       <?php endif; ?>
-                      <form action="../actions/lecturer_update_request.php" method="POST">
+                      <form class="mark-completed-form" action="../actions/lecturer_update_request.php" method="POST">
                         <input type="hidden" name="booking_id" value="<?= (int) $req['booking_id'] ?>" />
                         <input type="hidden" name="new_status" value="Completed" />
                         <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
@@ -238,7 +238,7 @@ if ($staffNo === '') {
         <input type="hidden" name="new_status" value="Rejected" />
         <div class="form-group">
           <label for="lecturer_remark">Reason / Remark for Student <span class="required">*</span></label>
-          <textarea id="lecturer_remark" name="lecturer_remark" rows="3" placeholder="e.g. Faculty meeting clash. Please choose another slot." required></textarea>
+          <textarea id="lecturer_remark" name="lecturer_remark" rows="3" placeholder="e.g. Faculty meeting clash. Please choose another slot."></textarea>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close-modal="rejectModal">Cancel</button>
@@ -248,6 +248,50 @@ if ($staffNo === '') {
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="../js/ui.js"></script>
+  <script>
+    document.querySelectorAll('.mark-completed-form').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        Swal.fire({
+          title: 'Mark as completed?',
+          text: 'This consultation will be marked as completed.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, mark completed',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#2563eb',
+          cancelButtonColor: '#6b7280'
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            HTMLFormElement.prototype.submit.call(form);
+          }
+        });
+      });
+    });
+
+    <?php if ($flashSuccess !== ''): ?>
+    Swal.fire({
+      icon: 'success',
+      title: 'Success!',
+      text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      confirmButtonColor: '#2563eb',
+      timer: 1500,
+      timerProgressBar: true
+    });
+    <?php elseif ($flashError !== ''): ?>
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops! Something went wrong',
+      text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      confirmButtonColor: '#dc2626'
+    });
+    <?php endif; ?>
+  </script>
+
 </body>
 </html>

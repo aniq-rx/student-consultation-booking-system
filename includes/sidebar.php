@@ -126,8 +126,33 @@ if ($role === 'lecturer') {
         <div class="student-id"><?= htmlspecialchars($displayIdLabel) ?></div>
       </div>
     </div>
-    <form action="<?= $basePath ?>actions/logout.php" method="POST">
+    <form id="logoutForm" action="<?= $basePath ?>actions/logout.php" method="POST">
       <button type="submit" class="btn btn-ghost btn-full">Sign Out</button>
     </form>
   </div>
 </aside>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  // Force reload if the user hits the browser Back button after logging out
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      window.location.reload();
+    }
+  });
+  document.getElementById('logoutForm')?.addEventListener('submit', function (event) {
+    event.preventDefault();
+    Swal.fire({
+      icon: 'warning',
+      title: 'Sign out?',
+      text: 'Are you sure you want to sign out?',
+      showCancelButton: true,
+      confirmButtonText: 'Sign Out',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#dc2626'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        HTMLFormElement.prototype.submit.call(this);
+      }
+    });
+  });
+</script>

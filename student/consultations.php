@@ -179,11 +179,11 @@ if ($matric_no === '') {
                         Join Meeting ↗
                       </a>
                     <?php endif; ?>
-                    <?php if (in_array($item['status'], ['Pending'], true)): ?>
+                    <?php if (in_array($item['status'], ['Pending', 'Approved'], true)): ?>
                       <button type="button" class="btn btn-danger-outline btn-sm"
                         data-open-cancel
                         data-request-id="<?= (int) $item['booking_id'] ?>"
-                        data-summary="<?= htmlspecialchars($item['date'] . ' (' . $item['time'] . ') with ' . $item['lecturer']) ?>">
+                        data-summary="<?= htmlspecialchars(date('d/m/Y', strtotime($item['date'])) . ' (' . $item['time'] . ') with ' . $item['lecturer']) ?>">
                         Cancel Booking
                       </button>
                     <?php endif; ?>
@@ -214,6 +214,49 @@ if ($matric_no === '') {
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="../js/ui.js"></script>
+  <script>
+    // document.querySelectorAll('.mark-completed-form').forEach(function (form) {
+    //   form.addEventListener('submit', function (event) {
+    //     event.preventDefault();
+
+    //     Swal.fire({
+    //       title: 'Mark as completed?',
+    //       text: 'This consultation will be marked as completed.',
+    //       icon: 'warning',
+    //       showCancelButton: true,
+    //       confirmButtonText: 'Yes, mark completed',
+    //       cancelButtonText: 'Cancel',
+    //       confirmButtonColor: '#2563eb',
+    //       cancelButtonColor: '#6b7280'
+    //     }).then(function (result) {
+    //       if (result.isConfirmed) {
+    //         HTMLFormElement.prototype.submit.call(form);
+    //       }
+    //     });
+    //   });
+    // });
+
+    <?php if ($flashSuccess !== ''): ?>
+    Swal.fire({
+      icon: 'success',
+      title: 'Success!',
+      text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      confirmButtonColor: '#2563eb',
+      timer: 1500,
+      timerProgressBar: true
+    });
+    <?php elseif ($flashError !== ''): ?>
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops! Something went wrong',
+      text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      confirmButtonColor: '#dc2626'
+    });
+    <?php endif; ?>
+  </script>
 </body>
 </html>

@@ -48,9 +48,9 @@ if ($updated && $newStatus === 'Rejected') {
 }
 
 if ($updated) {
-    $_SESSION['flash_success'] = "Request #{$requestId} updated to '{$newStatus}'.";
+    $_SESSION['flash_success'] = "Slot updated to '{$newStatus}'.";
 } else {
-    $_SESSION['flash_error'] = "Failed to update request #{$requestId}.";
+    $_SESSION['flash_error'] = "Failed to update slot.";
 }
 
 header("Location: ../lecturer/requests.php");

@@ -12,7 +12,7 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — Student Consultation Booking System</title>
+  <title>Sign In | Student Consultation Booking System</title>
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/login.css" />
   <link rel="icon" type="image/png" href="/student-consultation-booking-system/assets/icons/scbs.png">
@@ -22,7 +22,7 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
     <img src="/student-consultation-booking-system/assets/icons/scbs.png" alt="Student Consultation Booking System" style="display: block; width: 80px; height: 80px; margin: 0 auto 16px; object-fit: contain;" />
     <h3 style="text-align: center;">Universiti Utara Malaysia</h3>
     <h2 style="text-align: center;">Student Consultation Booking System</h2>
-    <p class="login-subtitle" style="text-align: center;">Sign in as a Student, Lecturer to access your consultation.</p>
+    <p class="login-subtitle" style="text-align: center;">Sign in as a Student or Lecturer to access your consultation.</p>
 
     <form action="actions/login_process.php" method="POST">
       <input type="hidden" name="form_type" value="login" />
@@ -42,7 +42,7 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
           </button>
         </div>
       </div>
-      <button type="submit" class="btn btn-primary btn-full">Log In</button>
+      <button type="submit" class="btn btn-primary btn-full">Sign In</button>
     </form>
   </main>
 
@@ -58,7 +58,7 @@ unset($_SESSION['login_success'], $_SESSION['login_error'], $_SESSION['redirect_
           // confirmButtonText: 'Continue',
           showConfirmButton: false,
           confirmButtonColor: '#2563eb',
-          timer: 1500,
+          timer: 1700,
           timerProgressBar: true
       }).then(() => {
           window.location.href = <?= json_encode($redirectUrl) ?>;

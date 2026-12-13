@@ -6,24 +6,16 @@ $role = 'student';
 $activePage = 'slots';
 $pageTitle = 'Available Consultation Slots';
 $redirectUrl = $_SESSION['redirect_url'] ?? 'consultations.php';
-// $pageSubtitle = 'Filter open lecturer slots by course, consultation type, or date';
 
-if(!isset($_SESSION['matric_no'])) {
-        echo "<script>
-            alert('You must be logged in first');
-            window.location.href='../index.php';
-        </script>";
+if (!isset($_SESSION['matric_no'])) {
+    echo "<script>
+        alert('You must be logged in first');
+        window.location.href='../index.php';
+    </script>";
     exit();
-    }
+}
 
 $matric_no = $_SESSION['matric_no'] ?? '';
-// if ($matric_no === '') {
-//     echo "<script>
-//         alert('You must be logged in first');
-//         window.location.href='../index.php';
-//     </script>";
-//     exit();
-// }
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
@@ -32,6 +24,9 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 $search = trim($_GET['search'] ?? '');
 $typeFilter = $_GET['type'] ?? 'All';
 $dateFilter = $_GET['date'] ?? '';
+
+$timezone = new DateTimeZone('Asia/Kuala_Lumpur');
+$now = new DateTimeImmutable('now', $timezone);
 
 $slots = [];
 
@@ -63,6 +58,7 @@ if (isset($conn) && $conn instanceof mysqli) {
     $params = [$matric_no, $matric_no, $matric_no];
     $types = 'sss';
 
+    // Filter slots by course code or lecturer name.
     if ($search !== '') {
         $sql .= " AND (c.course_code LIKE ? OR l.full_name LIKE ?)";
         $likeSearch = '%' . $search . '%';
@@ -71,12 +67,14 @@ if (isset($conn) && $conn instanceof mysqli) {
         $types .= 'ss';
     }
 
+    // Filter slots by the selected consultation type.
     if ($typeFilter !== 'All' && in_array($typeFilter, ['Online', 'Face-to-Face'], true)) {
         $sql .= " AND cs.consultation_type = ?";
         $params[] = $typeFilter;
         $types .= 's';
     }
 
+    // Filter slots by the selected date.
     if ($dateFilter !== '') {
         $sql .= " AND cs.slot_date = ?";
         $params[] = $dateFilter;
@@ -91,6 +89,11 @@ if (isset($conn) && $conn instanceof mysqli) {
     $result = $stmt->get_result();
 
     while ($row = $result->fetch_assoc()) {
+        $slotStart = new DateTimeImmutable($row['slot_date'] . ' ' . $row['start_time'], $timezone);
+        $isAvailable = (bool) $row['is_available'];
+        // Expired only if the start time has passed AND no student booked it
+        $isExpired = $isAvailable && ($slotStart <= $now);
+
         $slots[] = [
             'slot_id'           => $row['slot_id'],
             'lecturer'          => $row['lecturer_name'],
@@ -100,7 +103,8 @@ if (isset($conn) && $conn instanceof mysqli) {
             'time'              => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
             'type'              => $row['consultation_type'],
             'location'          => $row['location'],
-            'is_available'      => (bool) $row['is_available'],
+            'is_available'      => $isAvailable,
+            'is_expired'        => $isExpired,
             'booked_by_student' => (bool) $row['booked_by_student'],
         ];
     }
@@ -157,15 +161,19 @@ if (isset($conn) && $conn instanceof mysqli) {
             <p class="text-muted">No consultation slots found for your enrolled courses.</p>
           <?php else: ?>
             <?php foreach ($slots as $slot): ?>
-              <article class="slot-card <?= $slot['is_available'] ? '' : 'is-booked' ?>">
+              <article class="slot-card <?= ($slot['is_available'] && !$slot['is_expired']) ? '' : 'is-booked' ?>">
                 <div class="slot-top">
                   <div>
                     <div class="slot-lecturer"><?= htmlspecialchars($slot['lecturer']) ?></div>
                     <div class="slot-dept"><?= htmlspecialchars($slot['course']) ?> - <?= htmlspecialchars($slot['course_name']) ?></div>
                   </div>
-                  <span class="status-badge <?= $slot['is_available'] ? 'status-approved' : 'status-rejected' ?>">
-                    <?= $slot['is_available'] ? 'Available' : 'Booked' ?>
-                  </span>
+                  <?php if ($slot['is_expired']): ?>
+                    <span class="status-badge status-rejected">Expired</span>
+                  <?php elseif ($slot['is_available']): ?>
+                    <span class="status-badge status-approved">Available</span>
+                  <?php else: ?>
+                    <span class="status-badge status-rejected">Booked</span>
+                  <?php endif; ?>
                 </div>
                 <div class="slot-details">
                   <span><strong>Date:</strong> <?= htmlspecialchars($slot['date']) ?></span>
@@ -175,7 +183,9 @@ if (isset($conn) && $conn instanceof mysqli) {
                 <!-- slot modal request (data) -->
                 <div class="slot-footer">
                   <span class="type-badge <?= $slot['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['type']) ?></span>
-                  <?php if ($slot['is_available']): ?>
+                  <?php if ($slot['is_expired']): ?>
+                    <span class="text-muted" style="font-size: 0.8rem;">Expired</span>
+                  <?php elseif ($slot['is_available']): ?>
                     <button type="button" class="btn btn-primary btn-sm"
                       data-open-booking
                       data-slot-id="<?= (int) $slot['slot_id'] ?>"
@@ -188,10 +198,10 @@ if (isset($conn) && $conn instanceof mysqli) {
                       data-location="<?= htmlspecialchars($slot['location']) ?>">
                       Request Slot
                     </button>
-                    <?php else: ?>
-                      <span class="text-muted" style="font-size: 0.8rem;">
-                        <?= $slot['booked_by_student'] ? 'You booked this slot' : 'Unavailable' ?>
-                      </span>
+                  <?php else: ?>
+                    <span class="text-muted" style="font-size: 0.8rem;">
+                      <?= $slot['booked_by_student'] ? 'You booked this slot' : 'Unavailable' ?>
+                    </span>
                   <?php endif; ?>
                 </div>
               </article>
@@ -211,11 +221,14 @@ if (isset($conn) && $conn instanceof mysqli) {
       <div id="bookingSlotSummary" class="slot-summary-box"></div>
       <form action="../actions/student_book_slot.php" method="POST">
       <input type="hidden" id="modalSlotId" name="slot_id" value="" />
-      <input type="hidden" id="matricNo" name="matric_no" value="<?= $_SESSION['matric_no'] ?>" />
+      <input type="hidden" id="matricNo" name="matric_no" value="<?= htmlspecialchars($_SESSION['matric_no']) ?>" />
       <input type="hidden" id="course_code" name="course_code" disabled/>
         <div class="form-group">
           <label for="notes">Reason/Topic <span class="required">*</span></label>
           <textarea id="notes" name="topic" rows="3" minlength="5" placeholder="e.g. Review ER Diagram" required></textarea>
+          <p class="text-muted" style="font-size: 0.8rem; margin: 8px 0 12px;">
+              ⚠️Note: Slot cannot be cancelled within 2 hours before slot start.
+          </p>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close-modal="bookingModal">Cancel</button>
@@ -226,24 +239,23 @@ if (isset($conn) && $conn instanceof mysqli) {
   </div>
 
   <script src="../js/ui.js"></script>
-
-  <!-- SweetAlert2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    
+  </script>
 
   <?php if ($flashSuccess !== ''): ?>
   <script>
       Swal.fire({
           icon: 'success',
           title: 'Slot Booked!',
-          // text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-          // confirmButtonText: 'Great!',
           showConfirmButton: false,
           confirmButtonColor: '#2563eb',
           timer: 1500,
           timerProgressBar: true
       }).then(() => {
           window.location.href = <?= json_encode($redirectUrl) ?>;
-      });;
+      });
   </script>
 
   <?php elseif ($flashError !== ''): ?>
