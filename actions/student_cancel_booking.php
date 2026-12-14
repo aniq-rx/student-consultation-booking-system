@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . '/../config/db.php';
+require_once '../includes/notify.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../student/consultations.php");
@@ -98,18 +99,41 @@ try {
     $cancelStmt->close();
     
     // 3. Mark the consultation slot as available again
-     if ($inserted) {
-            $sqlUpdate = "UPDATE consultation_slot SET is_available = 1 WHERE slot_id = ?";
-            $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
-            mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
-            mysqli_stmt_execute($stmtUpdate);
-            mysqli_stmt_close($stmtUpdate);
+    if ($inserted) {
+        $sqlUpdate = "UPDATE consultation_slot SET is_available = 1 WHERE slot_id = ?";
+        $stmtUpdate = mysqli_prepare($conn, $sqlUpdate);
+        mysqli_stmt_bind_param($stmtUpdate, "i", $slotId);
+        mysqli_stmt_execute($stmtUpdate);
+        mysqli_stmt_close($stmtUpdate);
 
-            $_SESSION['flash_success'] = "Booking submitted for Slot #{$slotId} (Status: Pending).";
-        } else {
-            $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
-        }
+        $_SESSION['flash_success'] = "Booking submitted for Slot #{$slotId} (Status: Pending).";
+    } else {
+        $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
+    }
 
+    //notifications
+    $sql = "
+        SELECT s.full_name AS student_name, cb.matric_no, c.course_code,
+               cs.staff_no, cs.slot_date, cs.start_time
+        FROM consultation_booking cb
+        JOIN student s ON cb.matric_no = s.matric_no
+        JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+        JOIN course c ON cs.course_id = c.course_id
+        WHERE cb.booking_id = ?
+    ";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("i", $bookingId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    if ($row) {
+        $date = date('d M Y', strtotime($row['slot_date']));
+        $time = date('h:i A', strtotime($row['start_time']));
+        $msg = "{$row['student_name']} ({$row['matric_no']}) cancelled their {$row['course_code']} consultation on {$date} ({$time}).";
+
+        addNotification($conn, 'lecturer', $row['staff_no'], $msg);
+    }
+    
     $conn->commit();
     $_SESSION['flash_success'] = "Booking has been successfully cancelled.";
 } catch (Throwable $e) {

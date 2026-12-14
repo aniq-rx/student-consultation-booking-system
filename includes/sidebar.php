@@ -14,6 +14,7 @@ $roleMeta = [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⊞', 'href' => 'student/dashboard.php', 'pill' => null],
             ['id' => 'slots', 'label' => 'Available Slots', 'icon' => '◷', 'href' => 'student/slots.php', 'pill' => $navPill1 ?? 0],
             ['id' => 'consultations', 'label' => 'My Consultations', 'icon' => '☰', 'href' => 'student/consultations.php', 'pill' => $navPill2 ?? 1],
+            ['id' => 'requests', 'label' => 'Request Slot', 'icon' => '✓', 'href' => 'student/request_slot.php', 'pill' => null],
         ]
     ],
     'lecturer' => [

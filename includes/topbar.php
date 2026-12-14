@@ -6,13 +6,47 @@ $basePath = $basePath ?? '../';
 $role = $role ?? 'student';
 $pageTitle = $pageTitle ?? 'Dashboard';
 $pageSubtitle = $pageSubtitle ?? '';
-$topbarCta = $topbarCta ?? null; // ['label' => '...', 'href' => '...']
+$topbarCta = $topbarCta ?? null;
 
-$notifications = $notifications ?? [
-    ['message' => 'System ready for PHP + MySQL integration.', 'time' => 'Just now', 'unread' => true],
-    ['message' => 'Consultation schedule updated for Semester A261.', 'time' => '2 hours ago', 'unread' => false]
-];
+// Determine logged-in user ID based on role
+$recipientId = match ($role) {
+    'student'  => $_SESSION['matric_no'] ?? null,
+    'lecturer' => $_SESSION['staff_no'] ?? null,
+    'admin'    => $_SESSION['admin_id'] ?? null,
+    default    => null,
+};
+
+$notifications = [];
+
+if (isset($conn) && $recipientId) {
+    $stmt = $conn->prepare("
+        SELECT notification_id, message, is_read, created_at
+        FROM notification
+        WHERE recipient_role = ? AND recipient_id = ?
+        ORDER BY created_at DESC
+        LIMIT 10
+    ");
+    $stmt->bind_param("ss", $role, $recipientId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    while ($row = $res->fetch_assoc()) {
+        $notifications[] = [
+            'id'      => $row['notification_id'],
+            'message' => $row['message'],
+            'time'    => date('d M, h:i A', strtotime($row['created_at'])),
+            'unread'  => !(bool)$row['is_read'],
+        ];
+    }
+}
+
 $unreadCount = count(array_filter($notifications, fn($n) => !empty($n['unread'])));
+
+// $notifications = $notifications ?? [
+//     ['message' => 'System ready for PHP + MySQL integration.', 'time' => 'Just now', 'unread' => true],
+//     ['message' => 'Consultation schedule updated for Semester A261.', 'time' => '2 hours ago', 'unread' => false]
+// ];
+// $unreadCount = count(array_filter($notifications, fn($n) => !empty($n['unread'])));
 ?>
 <header class="topbar">
   <div class="topbar-left">

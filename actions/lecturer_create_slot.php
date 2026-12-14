@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once '../config/db.php';
+require_once '../includes/notify.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../lecturer/slots.php");
@@ -91,6 +92,34 @@ try {
     $stmt->close();
 
     $_SESSION['flash_success'] = "Consultation slot created for {$courseCode} - {$courseName} on {$slotDate}.";
+
+    $newSlotId = $conn->insert_id;
+
+    //notifications
+    // Fetch course details, lecturer name, and enrolled students for this slot
+    $sql = "
+        SELECT e.matric_no, c.course_code, c.course_group, l.full_name AS lecturer_name,
+            cs.slot_date, cs.start_time
+        FROM consultation_slot cs
+        JOIN course c ON cs.course_id = c.course_id
+        JOIN lecturer l ON cs.staff_no = l.staff_no
+        JOIN enrollment e ON c.course_id = e.course_id
+        WHERE cs.slot_id = ?
+    ";
+
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("i", $newSlotId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $formattedDate = date('d M Y', strtotime($row['slot_date']));
+        $formattedTime = date('h:i A', strtotime($row['start_time']));
+        
+        $msg = "New consultation slot for {$row['course_code']} (Group {$row['course_group']}) with {$row['lecturer_name']} on {$formattedDate} at {$formattedTime}.";
+        
+        addNotification($conn, 'student', $row['matric_no'], $msg);
+    }
 } catch (mysqli_sql_exception $e) {
     if ($e->getCode() === 1062) {
         $_SESSION['flash_error'] = 'You already have a slot at this date and start time.';

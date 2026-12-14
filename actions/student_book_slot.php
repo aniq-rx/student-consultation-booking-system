@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . '/../config/db.php';
+require_once '../includes/notify.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../student/slots.php");
@@ -35,7 +36,7 @@ $is_available = 1; // Default to available when booking
     $slotAlreadyBooked = mysqli_stmt_num_rows($checkStmt) > 0; // Check whether the query returned an existing booking for this slot.
     mysqli_stmt_close($checkStmt);
 
-    if ($slotAlreadyBooked) {
+    if ($slotAlreadyBooked) {//insert new slot into database
          $sql = "INSERT INTO consultation_booking
                 (matric_no, slot_id, reason, status, lecturer_remarks)
                 VALUES (?, ?, ?, 'Pending', NULL)";
@@ -55,6 +56,34 @@ $is_available = 1; // Default to available when booking
         } else {
             $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
         }
+
+        //notifications
+        $sql = "
+            SELECT s.full_name AS student_name, cb.matric_no,
+                c.course_code, c.course_group,
+                cs.staff_no, cs.slot_date, cs.start_time
+            FROM consultation_booking cb
+            JOIN student s ON cb.matric_no = s.matric_no
+            JOIN consultation_slot cs ON cb.slot_id = cs.slot_id
+            JOIN course c ON cs.course_id = c.course_id
+            WHERE cb.booking_id = ?
+        ";
+
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("i", $newBookingId);
+        $stmt->execute();
+        $data = $stmt->get_result()->fetch_assoc();
+
+        if ($data) {
+            $date = date('d M Y', strtotime($data['slot_date']));
+            $time = date('h:i A', strtotime($data['start_time']));
+
+            $msg = "New consultation request from {$data['student_name']} ({$data['matric_no']}) for {$data['course_code']} on {$date} at {$time}.";
+            
+            // Hantar notifikasi kepada pensyarah (guna staff_no)
+            addNotification($conn, 'lecturer', $data['staff_no'], $msg);
+        }
+        
     } else {
         $sql = "INSERT INTO consultation_booking
                 (matric_no, slot_id, reason, status, lecturer_remarks)

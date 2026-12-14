@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once '../config/db.php';
+//notification for delete slot not available yet
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../lecturer/slots.php");
