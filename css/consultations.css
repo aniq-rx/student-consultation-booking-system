@@ -64,7 +64,8 @@
 .status-border-approved  { border-left-color: #16a34a; }
 .status-border-completed { border-left-color: var(--info); }
 .status-border-rejected  { border-left-color: var(--danger); }
-.status-border-cancelled { border-left-color: #94a3b8; opacity: 0.88; }
+/* .status-border-cancelled { border-left-color: #94a3b8; opacity: 0.88; } */
+.status-border-cancelled { border-left-color: var(--danger); }
 
 /* Left Calendar Date Block */
 .date-badge {

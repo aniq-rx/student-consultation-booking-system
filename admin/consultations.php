@@ -11,7 +11,7 @@ $basePath = '../';
 $role = 'admin';
 $activePage = 'consultations';
 $pageTitle = 'All University Consultations';
-$pageSubtitle = 'Manage student-lecturer consultation bookings';
+// $pageSubtitle = 'Manage student-lecturer consultation bookings';
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';

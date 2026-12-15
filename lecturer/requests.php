@@ -20,7 +20,7 @@ $flashError = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
 $statusFilter = $_GET['status'] ?? 'All';
-$tabs = ['All', 'Pending', 'Approved', 'Completed', 'Rejected'];
+$tabs = ['All', 'Pending', 'Approved', 'Completed', 'Rejected', 'Cancelled'];
 
 $requests = [];
 $staffNo = $_SESSION['staff_no'] ?? '';

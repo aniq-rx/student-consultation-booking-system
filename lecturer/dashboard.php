@@ -1,8 +1,6 @@
 <?php
 session_start();
 require_once __DIR__ . '/../config/db.php';
-// TODO: Enforce lecturer session & include ../config/db.php
-// if (($_SESSION['role'] ?? '') !== 'lecturer') { header("Location: ../login.php"); exit; }
 
 $basePath = '../';
 $role = 'lecturer';

@@ -11,7 +11,7 @@ $basePath = '../';
 $role = 'admin';
 $activePage = 'courses';
 $pageTitle = 'All University Courses';
-$pageSubtitle = 'Manage courses and student enrolments';
+// $pageSubtitle = 'Manage courses and student enrolments';
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';

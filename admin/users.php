@@ -11,7 +11,7 @@ $basePath = '../';
 $role = 'admin';
 $activePage = 'users';
 $pageTitle = 'Manage Users';
-$pageSubtitle = 'Register new students or lecturers and manage existing accounts';
+// $pageSubtitle = 'Register new students or lecturers and manage existing accounts';
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';

@@ -11,7 +11,7 @@ $basePath = '../';
 $role = 'admin';
 $activePage = 'dashboard';
 $pageTitle = 'Admin System Overview';
-$pageSubtitle = 'Monitor university users, consultation activity, and booking status breakdown';
+// $pageSubtitle = 'Monitor university users, consultation activity, and booking status breakdown';
 $topbarCta = ['label' => '+ Add User', 'href' => 'users.php'];
 
 $currentUser = [

@@ -206,6 +206,11 @@ if ($matric_no === '') {
       <p id="cancelModalMessage" class="modal-body-text"></p>
       <form action="../actions/student_cancel_booking.php" method="POST">
         <input type="hidden" id="cancelRequestId" name="request_id" value="" />
+        <div class="form-group">
+          <label for="cancellation_reason">Reason for Lecturer<span class="required">*</span></label>
+          <textarea id="cancellation_reason" name="reason" rows="3" placeholder="Tell why you cancel this booking." 
+            <?php foreach ($requests as $item): ?><?php if (in_array($item['status'], ['Approved'], true)): ?> required <?php endif; ?><?php endforeach; ?>></textarea>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close-modal="cancelModal">Keep Booking</button>
           <button type="submit" class="btn btn-danger">Yes, Cancel Booking</button>

@@ -23,6 +23,13 @@ if ($bookingId <= 0) {
     exit;
 }
 
+$cancellationReason = trim($_POST['cancellation_reason'] ?? $_POST['reason'] ?? '');
+if ($cancellationReason === '') {
+    $_SESSION['flash_error'] = 'Please provide a reason for cancelling the booking.';
+    header("Location: ../student/consultations.php");
+    exit;
+}
+
 // A student must leave at least 2 hours before the consultation starts.
 // If the booking is within 2 hours of the consultation slot, cancellation is denied.
 $timezone = new DateTimeZone('Asia/Kuala_Lumpur');
@@ -87,14 +94,14 @@ try {
     // 2. Update the booking status to 'Cancelled' (removed extra quotes around AND)
     $cancelStmt = $conn->prepare(
         "UPDATE consultation_booking
-         SET status = 'Cancelled'
+            SET status = 'Cancelled', reason = ?
          WHERE booking_id = ? AND matric_no = ?"
     );
 
     if (!$cancelStmt) {
         throw new RuntimeException('Failed to prepare booking cancellation.');
     }
-    $cancelStmt->bind_param('is', $bookingId, $matric_no);
+    $cancelStmt->bind_param('sis', $cancellationReason, $bookingId, $matric_no);
     $inserted = $cancelStmt->execute();
     $cancelStmt->close();
     
