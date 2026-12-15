@@ -18,6 +18,9 @@ $flashError = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
 $roleFilter = $_GET['role'] ?? 'All';
+if (!in_array($roleFilter, ['All', 'Student', 'Lecturer', 'Admin'], true)) {
+    $roleFilter = 'All';
+}
 
 $users = [];
 $selectedRole = strtolower($roleFilter);
@@ -36,6 +39,25 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
             $users[] = $row;
         }
     }
+}
+
+$editUser = null;
+$editCode = trim($_GET['edit_user'] ?? '');
+$editRole = strtolower($_GET['edit_role'] ?? '');
+$userQueries = [
+    'student' => 'SELECT matric_no AS code, full_name AS name, username, email, \'\' AS department FROM student WHERE matric_no = ?',
+    'lecturer' => 'SELECT staff_no AS code, full_name AS name, username, email, department FROM lecturer WHERE staff_no = ?',
+    'admin' => 'SELECT admin_id AS code, full_name AS name, username, email, \'\' AS department FROM admin WHERE admin_id = ?'
+];
+if ($editCode !== '' && isset($userQueries[$editRole])) {
+    $editStmt = $conn->prepare($userQueries[$editRole]);
+    $editStmt->bind_param('s', $editCode);
+    $editStmt->execute();
+    $editUser = $editStmt->get_result()->fetch_assoc();
+    if ($editUser) {
+        $editUser['role'] = $editRole;
+    }
+    $editStmt->close();
 }
 ?>
 <!DOCTYPE html>
@@ -64,9 +86,9 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
           <div class="panel-header">
             <h3>Add New User Account</h3>
           </div>
-          <form action="../actions/admin_add_user.php" method="POST" class="admin-form-grid">
+          <form action="../actions/admin_add_user.php" method="POST" class="admin-form-grid" id="addUserForm">
             <div class="form-group">
-              <label for="matric_or_staff_id">Matric / Staff ID <span class="required">*</span></label>
+              <label for="matric_or_staff_id"><span data-user-id-label>Matric / Staff ID</span> <span class="required">*</span></label>
               <input type="text" id="matric_or_staff_id" name="matric_or_staff_id" placeholder="e.g. 295300 or LEC108" required />
             </div>
             <div class="form-group">
@@ -81,7 +103,7 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
               <label for="username">Username <span class="required">*</span></label>
               <input type="text" id="username" name="username" placeholder="e.g. ahmad_faiz" required />
             </div>
-            <div class="form-group">
+            <div class="form-group" data-department-field>
               <label for="department">Department / Program</label>
               <input type="text" id="department" name="department" placeholder="e.g. Software Engineering" />
             </div>
@@ -98,6 +120,48 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
             </div>
           </form>
         </section>
+
+        <?php if ($editCode !== ''): ?>
+          <section class="panel" style="margin-bottom: 24px;">
+            <div class="panel-header">
+              <h3>Edit User Details</h3>
+              <a href="users.php?role=<?= urlencode($roleFilter) ?>" class="btn btn-ghost btn-sm">Cancel</a>
+            </div>
+            <?php if ($editUser): ?>
+              <form action="../actions/admin_update_user.php" method="POST" class="admin-form-grid">
+                <input type="hidden" name="user_code" value="<?= htmlspecialchars($editUser['code']) ?>" />
+                <input type="hidden" name="user_role" value="<?= htmlspecialchars($editUser['role']) ?>" />
+                <div class="form-group">
+                  <label>Account ID</label>
+                  <input type="text" value="<?= htmlspecialchars($editUser['code']) ?>" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="edit_full_name">Full Name <span class="required">*</span></label>
+                  <input type="text" id="edit_full_name" name="full_name" value="<?= htmlspecialchars($editUser['name']) ?>" required />
+                </div>
+                <div class="form-group">
+                  <label for="edit_email">University Email <span class="required">*</span></label>
+                  <input type="email" id="edit_email" name="email" value="<?= htmlspecialchars($editUser['email']) ?>" required />
+                </div>
+                <div class="form-group">
+                  <label for="edit_username">Username <span class="required">*</span></label>
+                  <input type="text" id="edit_username" name="username" value="<?= htmlspecialchars($editUser['username']) ?>" required />
+                </div>
+                <?php if ($editUser['role'] === 'lecturer'): ?>
+                  <div class="form-group">
+                    <label for="edit_department">Department <span class="required">*</span></label>
+                    <input type="text" id="edit_department" name="department" value="<?= htmlspecialchars($editUser['department']) ?>" required />
+                  </div>
+                <?php endif; ?>
+                <div class="form-group" style="justify-content: flex-end;">
+                  <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+              </form>
+            <?php else: ?>
+              <p class="text-muted">The selected account could not be found.</p>
+            <?php endif; ?>
+          </section>
+        <?php endif; ?>
 
         <!-- Filter & Users Table -->
         <section class="panel">
@@ -124,15 +188,18 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
                     <td><?= htmlspecialchars($u['department']) ?></td>
                     <td><span class="status-badge status-approved"><?= htmlspecialchars($u['status']) ?></span></td>
                     <td>
-                      <?php if ($u['role'] !== 'admin'): ?>
-                        <form action="../actions/admin_delete_user.php" method="POST" onsubmit="return confirm('Delete this user?');">
-                          <input type="hidden" name="user_code" value="<?= htmlspecialchars($u['code']) ?>" />
-                          <input type="hidden" name="user_role" value="<?= htmlspecialchars($u['role']) ?>" />
-                          <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
-                        </form>
-                      <?php else: ?>
-                        <span class="text-muted" style="font-size: 0.8rem;">Protected</span>
-                      <?php endif; ?>
+                      <div class="admin-actions">
+                        <a href="users.php?role=<?= urlencode($roleFilter) ?>&amp;edit_role=<?= urlencode($u['role']) ?>&amp;edit_user=<?= urlencode($u['code']) ?>" class="btn btn-ghost btn-sm">Edit</a>
+                        <?php if ($u['role'] !== 'admin'): ?>
+                          <form action="../actions/admin_delete_user.php" method="POST" onsubmit="return confirm('Delete this user?');">
+                            <input type="hidden" name="user_code" value="<?= htmlspecialchars($u['code']) ?>" />
+                            <input type="hidden" name="user_role" value="<?= htmlspecialchars($u['role']) ?>" />
+                            <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+                          </form>
+                        <?php else: ?>
+                          <span class="text-muted" style="font-size: 0.8rem;">Protected</span>
+                        <?php endif; ?>
+                      </div>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -144,6 +211,26 @@ foreach ($queries as $roleName => [$sql, $mappedRole]) {
     </div>
   </div>
   <script src="../js/ui.js"></script>
+  <script>
+    const addUserRole = document.getElementById('user_role');
+    const addUserId = document.getElementById('matric_or_staff_id');
+    const departmentField = document.querySelector('[data-department-field]');
+    const roleLabels = {
+      student: ['Matric Number', 'e.g. 295300'],
+      lecturer: ['Staff Number', 'e.g. LEC108'],
+      admin: ['Admin ID', 'e.g. ADM001']
+    };
+    function updateAddUserFields() {
+      const selectedRole = addUserRole.value;
+      const label = roleLabels[selectedRole];
+      document.querySelector('[data-user-id-label]').textContent = label[0];
+      addUserId.placeholder = label[1];
+      departmentField.hidden = selectedRole !== 'lecturer';
+      departmentField.querySelector('input').required = selectedRole === 'lecturer';
+    }
+    addUserRole.addEventListener('change', updateAddUserFields);
+    updateAddUserFields();
+  </script>
   <!-- SweetAlert2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 

@@ -22,6 +22,11 @@
 }
 .admin-filter-row .form-group { margin-bottom: 0; }
 .role-filter-links { display: flex; gap: 6px; flex-wrap: wrap; }
+.admin-section { margin-bottom: 24px; }
+.admin-actions { display: flex; align-items: center; gap: 6px; }
+.admin-actions form { margin: 0; }
+.form-actions { flex-direction: row; align-items: flex-end; justify-content: flex-end; }
+.filter-actions { flex-direction: row; gap: 8px; align-items: flex-end; }
 
 @media (max-width: 960px) {
   .admin-form-grid, .admin-filter-row { grid-template-columns: 1fr; }

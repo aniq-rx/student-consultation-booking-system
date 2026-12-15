@@ -17,6 +17,12 @@ $name = trim($_POST['full_name'] ?? '');
 $email = trim($_POST['email'] ?? '');
 $role = $_POST['user_role'] ?? 'student';
 
+if (!in_array($role, ['student', 'lecturer', 'admin'], true)) {
+    $_SESSION['flash_error'] = 'Invalid user role.';
+    header("Location: ../admin/users.php");
+    exit;
+}
+
 if ($role === 'student' && !preg_match('/^\d{6}$/', $user_id)) {
     $_SESSION['flash_error'] = "Student matric number must contain exactly 6 digits (for example, 309732).";
     header("Location: ../admin/users.php");
@@ -44,9 +50,9 @@ $password = '123';
 try {
     if ($role === 'student') {
         $stmt = $conn->prepare("INSERT INTO student 
-        (matric_no, full_name, username, password, email, department) 
-        VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param('ssssss', $user_id, $name, $username, $password, $email, $department);
+        (matric_no, full_name, username, password, email)
+        VALUES (?, ?, ?, ?, ?)");
+        $stmt->bind_param('sssss', $user_id, $name, $username, $password, $email);
     } elseif ($role === 'lecturer') {
         $stmt = $conn->prepare("INSERT INTO lecturer (staff_no, full_name, username, password, email, department, office_location) VALUES (?, ?, ?, ?, ?, ?, '')");
         $stmt->bind_param('ssssss', $user_id, $name, $username, $password, $email, $department);
