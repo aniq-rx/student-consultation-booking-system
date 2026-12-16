@@ -95,6 +95,7 @@ if ($activityResult) {
             <p>Manage student and lecturer accounts, audit consultation bookings, and monitor overall system utilization.</p>
           </div>
           <div class="banner-actions">
+            <a href="analytics.php" class="btn btn-light">View Analytics</a>
             <a href="users.php" class="btn btn-light">Manage Users</a>
             <a href="consultations.php" class="btn btn-outline-light">Audit All Bookings</a>
           </div>

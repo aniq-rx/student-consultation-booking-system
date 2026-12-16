@@ -28,6 +28,78 @@
 .form-actions { flex-direction: row; align-items: flex-end; justify-content: flex-end; }
 .filter-actions { flex-direction: row; gap: 8px; align-items: flex-end; }
 
+.analytics-intro {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 18px;
+  margin-bottom: 20px;
+}
+.analytics-intro h2 { font-size: 1.3rem; margin-bottom: 4px; }
+.analytics-intro p, .analytics-caption { color: var(--text-muted); font-size: 0.88rem; }
+.analytics-controls { display: flex; align-items: center; gap: 8px; }
+.analytics-controls label { white-space: nowrap; }
+.analytics-controls select { width: auto; min-width: 138px; }
+.analytics-kpis {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+  margin-bottom: 20px;
+}
+.analytics-kpi {
+  display: flex; flex-direction: column; gap: 4px; padding: 17px 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.analytics-kpi strong { font-size: 1.75rem; line-height: 1.2; }
+.analytics-kpi > span:last-child { font-size: 0.78rem; }
+.analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.analytics-panel { min-width: 0; }
+.analytics-panel .panel-header { align-items: flex-start; }
+.analytics-caption { margin-top: 3px; }
+.monthly-chart {
+  display: grid; gap: 8px; align-items: end; min-height: 218px; padding: 12px 4px 0;
+}
+.monthly-column { min-width: 0; height: 204px; display: flex; flex-direction: column; align-items: center; }
+.monthly-value { min-height: 22px; color: var(--text-muted); font-size: 0.76rem; }
+.monthly-track {
+  display: flex; align-items: flex-end; justify-content: center; width: 100%; max-width: 42px;
+  height: 156px; margin-top: auto; overflow: hidden; border-radius: 6px 6px 0 0;
+}
+.monthly-bar {
+  display: block; width: 72%; min-height: 0; background: linear-gradient(180deg, #7c3aed, #4f46e5);
+  border-radius: 6px 6px 0 0;
+}
+.monthly-label { margin-top: 8px; color: var(--text-muted); font-size: 0.76rem; }
+.chart-axis-caption { text-align: center; color: var(--text-muted); font-size: 0.75rem; margin-top: 4px; }
+.course-chart { display: flex; flex-direction: column; gap: 17px; padding: 4px 0; }
+.course-row-head { display: flex; justify-content: space-between; gap: 12px; font-size: 0.84rem; }
+.course-row-head > span { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.course-group { color: var(--text-muted); font-size: 0.76rem; }
+.course-name { flex-basis: 100%; color: var(--text-muted); font-size: 0.78rem; }
+.course-track { height: 8px; margin-top: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.course-track span { display: block; height: 100%; background: #2563eb; border-radius: inherit; }
+.analytics-empty {
+  min-height: 170px; display: grid; place-items: center; text-align: center;
+  padding: 24px; color: var(--text-muted);
+}
+.analytics-status-panel { grid-column: 1; }
+.status-bar-pending { background: #d97706; }
+.status-bar-approved { background: var(--success); }
+.status-bar-completed { background: var(--info); }
+.status-bar-rejected, .status-bar-cancelled { background: var(--danger); }
+
 @media (max-width: 960px) {
   .admin-form-grid, .admin-filter-row { grid-template-columns: 1fr; }
+  .analytics-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analytics-grid { grid-template-columns: 1fr; }
+  .analytics-status-panel { grid-column: auto; }
+}
+@media (max-width: 768px) {
+  .analytics-intro { align-items: stretch; flex-direction: column; }
+  .analytics-controls { align-items: stretch; flex-wrap: wrap; }
+  .analytics-controls label { flex-basis: 100%; }
+  .analytics-controls select { flex: 1; }
+}
+@media (max-width: 480px) {
+  .analytics-kpis { gap: 10px; }
+  .analytics-kpi { padding: 14px; }
+  .analytics-kpi strong { font-size: 1.5rem; }
+  .monthly-chart { gap: 3px; }
+  .monthly-value, .monthly-label { font-size: 0.68rem; }
 }
