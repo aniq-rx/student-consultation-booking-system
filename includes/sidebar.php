@@ -3,11 +3,12 @@ $basePath = $basePath ?? '../';
 $role = $role ?? 'student';
 $activePage = $activePage ?? 'dashboard';
 
+
 $roleMeta = [
     'student' => [
         'portal' => 'Student Portal',
         'default_name' => 'Aina Sofea',
-        'default_initials' => 'AS',
+        'default_initials' => 'SP',
         'default_id_label' => 'Matric: 294812',
         'accent' => 'role-student',
         'links' => [
@@ -15,12 +16,13 @@ $roleMeta = [
             ['id' => 'slots', 'label' => 'Available Slots', 'icon' => '◷', 'href' => 'student/slots.php', 'pill' => $navPill1 ?? 0],
             ['id' => 'consultations', 'label' => 'My Consultations', 'icon' => '☰', 'href' => 'student/consultations.php', 'pill' => $navPill2 ?? 1],
             ['id' => 'requests', 'label' => 'Request Slot', 'icon' => '✓', 'href' => 'student/request_slot.php', 'pill' => null],
+            ['id' => 'profile', 'label' => 'Profile', 'icon' => '👤', 'href' => 'student/profile.php', 'pill' => null],
         ]
     ],
     'lecturer' => [
         'portal' => 'Lecturer Portal',
         'default_name' => 'Dr. Nurul Huda',
-        'default_initials' => 'NH',
+        'default_initials' => 'LP',
         'default_id_label' => 'Staff ID: LEC101',
         'accent' => 'role-lecturer',
         'links' => [
@@ -29,6 +31,7 @@ $roleMeta = [
             ['id' => 'requests', 'label' => 'View Requests', 'icon' => '▣', 'href' => 'lecturer/requests.php', 'pill' => $navPill2 ?? 2],
             ['id' => 'view_slots', 'label' => 'View Slots', 'icon' => '☰', 'href' => 'lecturer/view_slots.php', 'pill' => $navPill1 ?? 5],
             ['id' => 'consultations', 'label' => 'Upcoming Consult', 'icon' => '✓', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
+            ['id' => 'profile', 'label' => 'Profile', 'icon' => '👤', 'href' => 'lecturer/profile.php', 'pill' => null],
         ]
     ],
     'admin' => [
