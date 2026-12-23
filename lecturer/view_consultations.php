@@ -88,7 +88,11 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
         <?php endif; ?>
 
         <?php if (empty($consultations)): ?>
-          <p class="text-muted">You have no upcoming consultations.</p>
+          <div class="empty-state">
+            <div class="empty-icon">📅</div>
+            <h3>You have no upcoming consultations.</h3>
+            <p>Upcoming approved consultations will appear here.</p>
+          </div>
         <?php else: ?>
           <div class="slots-grid">
             <?php foreach ($consultations as $req): ?>
