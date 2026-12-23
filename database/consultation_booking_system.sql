@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 14, 2026 at 06:58 AM
+-- Generation Time: Dec 23, 2026 at 06:22 AM
 -- Server version: 10.11.19-MariaDB
 -- PHP Version: 8.5.13
 
@@ -58,6 +58,26 @@ CREATE TABLE `consultation_booking` (
   `lecturer_remarks` varchar(255) DEFAULT NULL,
   `booked_at` timestamp NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `consultation_request`
+--
+
+CREATE TABLE `consultation_request` (
+  `request_id` int(11) NOT NULL,
+  `matric_no` varchar(20) NOT NULL,
+  `course_id` int(11) NOT NULL,
+  `staff_no` varchar(20) NOT NULL,
+  `requested_date` date NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `consultation_type` enum('Face-to-Face','Online') NOT NULL,
+  `reason` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -127,7 +147,7 @@ INSERT INTO `enrollment` (`enrollment_id`, `matric_no`, `course_id`, `enrollment
 (1, '294812', 1, '2026-10-01'),
 (2, '294812', 2, '2026-10-01'),
 (3, '294812', 3, '2026-10-01'),
-(4, '294812', 4, '2026-10-01'),
+(4, '294812', 5, '2026-10-01'),
 (5, '294990', 6, '2026-10-02'),
 (6, '295211', 1, '2026-10-02'),
 (7, '294711', 1, '2026-10-03'),
@@ -203,7 +223,7 @@ INSERT INTO `student` (`matric_no`, `full_name`, `username`, `password`, `email`
 ('295211', 'Faris Haikal', 'faris_haikal', '123', 'faris_haikal@student.uum.edu.my', NULL),
 ('301234', 'Muhammad Khairul Amar', 'khairul_amar', '123', 'khairul_amar@soc.uum.edu.my', NULL),
 ('30456', 'Jun Hwa', 'jun_hwa', '123', 'jun_hwa@soc.uum.edu.my', 'SE'),
-('309732', 'Muhammad Aniq Raizal bin Abdullah', 'aniq_raizal', '123', 'aniq_raizal@student.uum.edu.my', NULL),
+('309732', 'Muhammad Aniq Raizal bin Abdullah', 'aniq_raizal', '1234', 'aniq_raizal@student.uum.edu.my', 'School Of Computing'),
 ('546254', 'Khai', 'khai_mai', '123', 'khai_mai@soc.uum.edu.my', 'SE');
 
 --
@@ -225,6 +245,15 @@ ALTER TABLE `consultation_booking`
   ADD PRIMARY KEY (`booking_id`),
   ADD KEY `fk_booking_student` (`matric_no`),
   ADD KEY `idx_slot_id` (`slot_id`);
+
+--
+-- Indexes for table `consultation_request`
+--
+ALTER TABLE `consultation_request`
+  ADD PRIMARY KEY (`request_id`),
+  ADD KEY `fk_request_student` (`matric_no`),
+  ADD KEY `fk_request_course` (`course_id`),
+  ADD KEY `fk_request_lecturer` (`staff_no`);
 
 --
 -- Indexes for table `consultation_slot`
@@ -280,13 +309,19 @@ ALTER TABLE `student`
 -- AUTO_INCREMENT for table `consultation_booking`
 --
 ALTER TABLE `consultation_booking`
-  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `consultation_request`
+--
+ALTER TABLE `consultation_request`
+  MODIFY `request_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `consultation_slot`
 --
 ALTER TABLE `consultation_slot`
-  MODIFY `slot_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `slot_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `course`
@@ -304,7 +339,7 @@ ALTER TABLE `enrollment`
 -- AUTO_INCREMENT for table `notification`
 --
 ALTER TABLE `notification`
-  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- Constraints for dumped tables
@@ -316,6 +351,14 @@ ALTER TABLE `notification`
 ALTER TABLE `consultation_booking`
   ADD CONSTRAINT `fk_booking_slot` FOREIGN KEY (`slot_id`) REFERENCES `consultation_slot` (`slot_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_booking_student` FOREIGN KEY (`matric_no`) REFERENCES `student` (`matric_no`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `consultation_request`
+--
+ALTER TABLE `consultation_request`
+  ADD CONSTRAINT `fk_request_course` FOREIGN KEY (`course_id`) REFERENCES `course` (`course_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_request_lecturer` FOREIGN KEY (`staff_no`) REFERENCES `lecturer` (`staff_no`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_request_student` FOREIGN KEY (`matric_no`) REFERENCES `student` (`matric_no`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `consultation_slot`
