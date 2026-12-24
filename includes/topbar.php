@@ -16,6 +16,13 @@ $recipientId = match ($role) {
     default    => null,
 };
 
+// Determine profile URL based on role
+$profileUrl = match ($role) {
+    'student'  => $basePath . 'student/profile.php',
+    'lecturer' => $basePath . 'lecturer/profile.php',
+    default    => null,
+};
+
 $notifications = [];
 
 if (isset($conn) && $recipientId) {
@@ -41,12 +48,6 @@ if (isset($conn) && $recipientId) {
 }
 
 $unreadCount = count(array_filter($notifications, fn($n) => !empty($n['unread'])));
-
-// $notifications = $notifications ?? [
-//     ['message' => 'System ready for PHP + MySQL integration.', 'time' => 'Just now', 'unread' => true],
-//     ['message' => 'Consultation schedule updated for Semester A261.', 'time' => '2 hours ago', 'unread' => false]
-// ];
-// $unreadCount = count(array_filter($notifications, fn($n) => !empty($n['unread'])));
 ?>
 <header class="topbar">
   <div class="topbar-left">
@@ -85,5 +86,14 @@ $unreadCount = count(array_filter($notifications, fn($n) => !empty($n['unread'])
         </div>
       </div>
     </div>
+
+    <?php if ($profileUrl): ?>
+      <a href="<?= htmlspecialchars($profileUrl) ?>" class="icon-btn" title="My Profile" aria-label="My Profile" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </a>
+    <?php endif; ?>
   </div>
 </header>

@@ -16,7 +16,7 @@ $roleMeta = [
             ['id' => 'slots', 'label' => 'Available Slots', 'icon' => '◷', 'href' => 'student/slots.php', 'pill' => $navPill1 ?? 0],
             ['id' => 'consultations', 'label' => 'My Consultations', 'icon' => '☰', 'href' => 'student/consultations.php', 'pill' => $navPill2 ?? 1],
             ['id' => 'requests', 'label' => 'Request Slot', 'icon' => '✓', 'href' => 'student/request_slot.php', 'pill' => null],
-            ['id' => 'profile', 'label' => 'Profile', 'icon' => '👤', 'href' => 'student/profile.php', 'pill' => null],
+            // ['id' => 'profile', 'label' => 'Profile', 'icon' => '👤', 'href' => 'student/profile.php', 'pill' => null],
         ]
     ],
     'lecturer' => [
@@ -32,7 +32,7 @@ $roleMeta = [
             ['id' => 'view_slots', 'label' => 'View Slots', 'icon' => '☰', 'href' => 'lecturer/view_slots.php', 'pill' => $navPill1 ?? 5],
             ['id' => 'consultations', 'label' => 'Upcoming Consult', 'icon' => '✓', 'href' => 'lecturer/view_consultations.php', 'pill' => $navPill3 ?? 2],
             ['id' => 'request_slots', 'label' => 'View Request Slot', 'icon' => '▥', 'href' => 'lecturer/view_request.php', 'pill' => $navPill3 ?? 2],
-            ['id' => 'profile', 'label' => 'Profile', 'icon' => '👤', 'href' => 'lecturer/profile.php', 'pill' => null],
+            // ['id' => 'profile', 'label' => 'Profile', 'icon' => '👤', 'href' => 'lecturer/profile.php', 'pill' => null],
         ]
     ],
     'admin' => [
