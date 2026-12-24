@@ -135,7 +135,7 @@ $pendingStmt->close();
             <span class="banner-tag">School of Computing • Lecturer Portal</span>
             <h2>Welcome, <?= htmlspecialchars($name ?? 'Null') ?></h2>
             <!-- <p>Publish new Face-to-Face or Online consultation slots, approve student requests, and mark completed sessions.</p> -->
-           <p><?= "Staff No: " . htmlspecialchars($staffId ?? 'Null') ?></p>
+           <p><?= "Staff No: " . htmlspecialchars($staff_no  ?? 'Null') ?></p>
           </div>
           <div class="banner-actions">
             <a href="slots.php" class="btn btn-light">Create New Slot</a>

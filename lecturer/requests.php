@@ -237,7 +237,7 @@ if ($staffNo === '') {
         <input type="hidden" id="rejectRequestId" name="booking_id" value="" />
         <input type="hidden" name="new_status" value="Rejected" />
         <div class="form-group">
-          <label for="lecturer_remark">Reason / Remark for Student <span class="required">*</span></label>
+          <label for="lecturer_remark">Reason / Remark for Student <span class="required"></span></label>
           <textarea id="lecturer_remark" name="lecturer_remark" rows="3" placeholder="e.g. Faculty meeting clash. Please choose another slot."></textarea>
         </div>
         <div class="modal-actions">

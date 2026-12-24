@@ -54,7 +54,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
     while ($row = $result->fetch_assoc()) {
         $mySlots[] = [
             'slot_id'      => $row['slot_id'],
-            'course'       => $row['course_code'] . ' | ' . $row['course_name'],
+            'course'       => $row['course_code'] . " " . $row['course_name'],
             'date'         => date('d/m/Y', strtotime($row['slot_date'])),
             'time'         => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
             'type'         => $row['consultation_type'],
@@ -102,7 +102,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
                 <?php foreach ($course as $course): ?>
                   <option value="<?= (int) $course['course_id'] ?>">
                     <!-- <?= htmlspecialchars($course['course_code'] . ' — ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?> -->
-                   <?= htmlspecialchars($course['course_code'] . ' ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?>
+                   <?= htmlspecialchars($course['course_code'] . $course['course_name'], ENT_QUOTES, 'UTF-8') ?>
                   </option>
                 <?php endforeach; ?>
               </select>
