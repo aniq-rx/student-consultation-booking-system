@@ -23,6 +23,12 @@
 .slot-footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
 .slot-summary-box { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.86rem; margin-bottom: 14px; }
 
+.action-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
 @media (max-width: 960px) {
   .filter-row, .slot-create-grid { grid-template-columns: 1fr 1fr; }
 }

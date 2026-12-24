@@ -192,4 +192,89 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  // document.getElementById('bookBtn').addEventListener('click', function() {
+
+  //   this.disabled = true;
+  //   this.innerText = 'Processing...';
+
+  // });
+
+  // 11. Lecturer: Open Slot Details Modal
+  const slotDetailsModal = document.getElementById("slotDetailsModal");
+  if (slotDetailsModal) {
+    document.querySelectorAll("[data-open-slot-details]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("detailCourse").textContent =
+          `${btn.dataset.courseCode} — ${btn.dataset.courseName}`;
+        document.getElementById("detailDate").textContent = btn.dataset.date;
+        document.getElementById("detailTime").textContent = btn.dataset.time;
+        document.getElementById("detailType").textContent = btn.dataset.type;
+        document.getElementById("detailLocation").textContent = btn.dataset.location;
+        document.getElementById("detailAvailability").textContent = btn.dataset.availability;
+        document.getElementById("detailStatus").textContent = btn.dataset.status;
+
+        const linkWrap = document.getElementById("detailLinkWrap");
+        const linkEl = document.getElementById("detailLink");
+        if (btn.dataset.type === "Online" && btn.dataset.meetingLink) {
+          linkEl.href = btn.dataset.meetingLink;
+          linkWrap.classList.remove("hidden");
+        } else {
+          linkWrap.classList.add("hidden");
+        }
+
+        slotDetailsModal.classList.remove("hidden");
+      });
+    });
+  }
+  
+
+  // 12. Lecturer: Open Delete Slot Modal
+  const deleteSlotModal = document.getElementById("deleteSlotModal");
+  if (deleteSlotModal) {
+    document.querySelectorAll("[data-open-delete-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("deleteSlotId").value = btn.dataset.slotId;
+        document.getElementById("deleteSlotMessage").textContent =
+          `Are you sure you want to delete the slot for ${btn.dataset.summary}? This action cannot be undone.`;
+        deleteSlotModal.classList.remove("hidden");
+      });
+    });
+  }
+
+  // 13. Lecturer: Open Edit Slot Modal
+  const editSlotModal = document.getElementById("editSlotModal");
+  if (editSlotModal) {
+    const editType = document.getElementById("editConsultationType");
+    const editLinkGroup = document.getElementById("editMeetingLinkGroup");
+    const editLinkInput = document.getElementById("editMeetingLink");
+    const editLocationInput = document.getElementById("editLocation");
+
+    const syncEditFields = () => {
+      const isOnline = editType.value === "Online";
+      editLinkGroup.classList.toggle("hidden", !isOnline);
+      editLinkInput.required = isOnline;
+      editLocationInput.placeholder = isOnline
+        ? "e.g. Google Meet / Webex"
+        : "e.g. SOC Building, Room 4.02";
+    };
+
+    editType.addEventListener("change", syncEditFields);
+
+    document.querySelectorAll("[data-open-edit-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("editSlotId").value = btn.dataset.slotId;
+        document.getElementById("editCourseCode").value = btn.dataset.courseId;
+        document.getElementById("editSlotDate").value = btn.dataset.date;
+        document.getElementById("editStartTime").value = btn.dataset.startTime;
+        document.getElementById("editEndTime").value = btn.dataset.endTime;
+        editType.value = btn.dataset.type;
+        editLocationInput.value = btn.dataset.location;
+        editLinkInput.value = btn.dataset.meetingLink;
+
+        syncEditFields();
+        editSlotModal.classList.remove("hidden");
+      });
+    });
+  }
 });

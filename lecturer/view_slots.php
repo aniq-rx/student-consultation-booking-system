@@ -5,7 +5,6 @@ $basePath = '../';
 $role = 'lecturer';
 $activePage = 'view_slots';
 $pageTitle = 'View Slots';
-// $pageSubtitle = 'View your scheduled slots with students';
 
 if (!isset($_SESSION['staff_no'])) {
     echo "<script>
@@ -31,6 +30,9 @@ mysqli_stmt_bind_param($stmt, 's', $staff_no);
 mysqli_stmt_execute($stmt);
 $slots = mysqli_stmt_get_result($stmt);
 
+$coursesResult = mysqli_query($conn, "SELECT course_id, course_code, course_name FROM course ORDER BY course_code ASC");
+$courses = $coursesResult ? mysqli_fetch_all($coursesResult, MYSQLI_ASSOC) : [];
+
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
@@ -54,64 +56,269 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
       <?php include '../includes/topbar.php'; ?>
 
       <main class="content">
+        <?php if (!empty($flashSuccess)): ?>
+          <div class="alert alert-success"><?= htmlspecialchars($flashSuccess, ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
+        <?php if (!empty($flashError)): ?>
+          <div class="alert alert-error"><?= htmlspecialchars($flashError, ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
+
         <article class="panel">
-            <div class="panel-header">
+          <div class="panel-header">
             <h3>Open Consultation Slots</h3>
             <a href="requests.php" class="link-btn">Review requests</a>
-            </div>
-            <div class="table-wrap">
-            <?php if(empty($slots) || mysqli_num_rows($slots) === 0): ?>
-                <p class="no-data">No open consultation slots found.</p>
+          </div>
+
+          <div class="table-wrap">
+            <?php if (empty($slots) || mysqli_num_rows($slots) === 0): ?>
+              <div class="empty-state">
+                <div class="empty-icon">📅</div>
+                <h3>No open consultation slots found.</h3>
+                <p>Open consultation slots will appear here.</p>
+              </div>
+              <p class="no-data"></p>
             <?php else: ?>
-            <table class="data-table">
+              <table class="data-table">
                 <thead>
-                <tr><th>No.</th><th>Course Code</th><th>Course Name</th><th>Date</th><th>Start Time</th><th>End Time</th><th>Location / Platform</th><th>Status</th><th>Available</th><th>Type (F2F / Online)</th><th>Action</th></tr>
+                  <tr>
+                    <th>No.</th>
+                    <th>Course Code</th>
+                    <th>Course Name</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Location / Platform</th>
+                    <th>Status</th>
+                    <th>Available</th>
+                    <th>Type (F2F / Online)</th>
+                    <th>Action</th>
+                  </tr>
                 </thead>
                 <tbody>
-                <?php $list = 1;  while ($slot = mysqli_fetch_assoc($slots)): ?>
-                  <?php $isAvailable = (int) $slot['is_available'] === 1; ?>
+                  <?php $list = 1; while ($slot = mysqli_fetch_assoc($slots)): ?>
+                    <?php
+                      $isAvailable = (int) $slot['is_available'] === 1;
+                      $formattedDate = date('d/m/y', strtotime($slot['slot_date']));
+                      $formattedStart = date('h:i A', strtotime($slot['start_time']));
+                      $formattedEnd = date('h:i A', strtotime($slot['end_time']));
+                      $bookingStatus = !empty($slot['status']) ? $slot['status'] : 'No booking';
+                    ?>
                     <tr>
-                    <td><?= $list++ ?></td>
-                    <td><?= htmlspecialchars($slot['course_code']) ?></td>
-                    <td><?= htmlspecialchars($slot['course_name']) ?></td>
-                    <td><?= htmlspecialchars(date('d/m/y', strtotime($slot['slot_date']))) ?></td>
-                    <td><?= htmlspecialchars(date('h:i A', strtotime($slot['start_time']))) ?></td>
-                    <td><?= htmlspecialchars(date('h:i A', strtotime($slot['end_time']))) ?></td>
-                    <td>
-                      <?php if ($slot['consultation_type'] === 'Online'): ?>
-                        <?php if (!empty($slot['meeting_link'])): ?>
-                          <a class="link-btn" href="<?= htmlspecialchars($slot['meeting_link'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;"><?= htmlspecialchars($slot['location'] ?? '') ?></a>
+                      <td><?= $list++ ?></td>
+                      <td><?= htmlspecialchars($slot['course_code'], ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><?= htmlspecialchars($slot['course_name'], ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><?= htmlspecialchars($formattedDate, ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><?= htmlspecialchars($formattedStart, ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><?= htmlspecialchars($formattedEnd, ENT_QUOTES, 'UTF-8') ?></td>
+                      <td>
+                        <?php if ($slot['consultation_type'] === 'Online'): ?>
+                          <?php if (!empty($slot['meeting_link'])): ?>
+                            <a class="link-btn" href="<?= htmlspecialchars($slot['meeting_link'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">
+                              <?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                            </a>
+                          <?php else: ?>
+                            <?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                          <?php endif; ?>
+                        <?php else: ?>
+                          <?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                         <?php endif; ?>
-                      <?php else: ?>
-                        <?= htmlspecialchars($slot['location'] ?? '') ?>
-                      <?php endif; ?>
-                    </td>
-                    <td>
+                      </td>
+                      <td>
                         <?php if (!empty($slot['status'])): ?>
                           <span class="status-badge status-<?= htmlspecialchars(strtolower((string) $slot['status']), ENT_QUOTES, 'UTF-8') ?>">
-                          <?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?>
+                          </span>
                         <?php else: ?>
                           <span class="text-muted">No booking</span>
                         <?php endif; ?>
-                    </td>
-                    <td><span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>"><?= $isAvailable ? 'Available' : 'Booked' ?></span></td>
-                    <td><span class="type-badge <?= $slot['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>"><?= htmlspecialchars($slot['consultation_type']) ?></span></td>
-                    <td>
-                      <?php if ($isAvailable): ?>
-                        <!-- <a href="edit_slot.php?slot_id=<?= urlencode($slot['slot_id']) ?>" class="link-btn">Edit</a>
-                        <a href="delete_slot.php?slot_id=<?= urlencode($slot['slot_id']) ?>" class="link-btn link-btn-danger" onclick="return confirm('Are you sure you want to delete this slot?');">Delete</a> -->
-                        <?php else: ?>
-                        <span class="text-muted">N/A</span>
-                      <?php endif; ?>
-                    </td>
+                      </td>
+                      <td>
+                        <span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>">
+                          <?= $isAvailable ? 'Available' : 'Booked' ?>
+                        </span>
+                      </td>
+                      <td>
+                        <span class="type-badge <?= $slot['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>">
+                          <?= htmlspecialchars($slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>
+                        </span>
+                      </td>
+                      <td>
+                        <div class="action-btns">
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-sm"
+                            data-open-slot-details
+                            data-course-code="<?= htmlspecialchars($slot['course_code'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-course-name="<?= htmlspecialchars($slot['course_name'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-date="<?= htmlspecialchars($formattedDate, ENT_QUOTES, 'UTF-8') ?>"
+                            data-time="<?= htmlspecialchars($formattedStart . ' - ' . $formattedEnd, ENT_QUOTES, 'UTF-8') ?>"
+                            data-type="<?= htmlspecialchars($slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-location="<?= htmlspecialchars($slot['location'] ?? '-', ENT_QUOTES, 'UTF-8') ?>"
+                            data-meeting-link="<?= htmlspecialchars($slot['meeting_link'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                            data-status="<?= htmlspecialchars($bookingStatus, ENT_QUOTES, 'UTF-8') ?>"
+                            data-availability="<?= $isAvailable ? 'Available' : 'Booked' ?>"
+                          >View</button>
+
+                          <?php if ($isAvailable): ?>
+                            <button 
+                              type="button"
+                              class="btn btn-primary btn-sm"
+                              data-open-edit-slot
+                              data-slot-id="<?= htmlspecialchars((string) $slot['slot_id'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-course-id="<?= htmlspecialchars((string) $slot['course_id'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-date="<?= htmlspecialchars($slot['slot_date'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-start-time="<?= htmlspecialchars(substr($slot['start_time'], 0, 5), ENT_QUOTES, 'UTF-8') ?>"
+                              data-end-time="<?= htmlspecialchars(substr($slot['end_time'], 0, 5), ENT_QUOTES, 'UTF-8') ?>"
+                              data-type="<?= htmlspecialchars($slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-location="<?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                              data-meeting-link="<?= htmlspecialchars($slot['meeting_link'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                            >Edit</button>
+
+                            <button
+                              type="button"
+                              class="btn btn-danger-outline btn-sm"
+                              data-open-delete-slot
+                              data-slot-id="<?= htmlspecialchars((string) $slot['slot_id'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-summary="<?= htmlspecialchars($slot['course_code'] . ' on ' . $formattedDate . ' (' . $formattedStart . ')', ENT_QUOTES, 'UTF-8') ?>"
+                            >Delete</button>
+                          <?php endif; ?>
+                        </div>
+                      </td>
                     </tr>
-                <?php endwhile; ?>
+                  <?php endwhile; ?>
                 </tbody>
-            </table>
-            </div>
-          <?php endif; ?>
+              </table>
+            <?php endif; ?>
+          </div>
         </article>
       </main>
+    </div>
+  </div>
+
+  <!-- View Slot Details Modal -->
+  <div id="slotDetailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="slotDetailsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="slotDetailsTitle">Slot Details</h3>
+        <button type="button" class="icon-btn" data-close-modal="slotDetailsModal" aria-label="Close modal">×</button>
+      </div>
+      <div class="consultation-details-grid">
+        <div class="detail-item">
+          <span class="detail-label">Course</span>
+          <span class="detail-value" id="detailCourse"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Date</span>
+          <span class="detail-value" id="detailDate"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Time</span>
+          <span class="detail-value" id="detailTime"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Type</span>
+          <span class="detail-value" id="detailType"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Location / Platform</span>
+          <span class="detail-value" id="detailLocation"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Availability</span>
+          <span class="detail-value" id="detailAvailability"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Booking Status</span>
+          <span class="detail-value" id="detailStatus"></span>
+        </div>
+        <div class="detail-item hidden" id="detailLinkWrap">
+          <span class="detail-label">Meeting Link</span>
+          <a id="detailLink" href="#" target="_blank" rel="noopener noreferrer" class="link-btn" style="text-decoration: underline;">Join Meeting</a>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="slotDetailsModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Slot Modal -->
+  <div id="editSlotModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editSlotTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="editSlotTitle">Edit Consultation Slot</h3>
+        <button type="button" class="icon-btn" data-close-modal="editSlotModal" aria-label="Close modal">×</button>
+      </div>
+      <form action="../actions/lecturer_edit_slot.php" method="POST">
+        <input type="hidden" name="slot_id" id="editSlotId" value="" />
+
+        <div class="form-group">
+          <label for="editCourseCode">Course <span class="required">*</span></label>
+          <select name="course_code" id="editCourseCode" required>
+            <?php foreach ($courses as $course): ?>
+              <option value="<?= htmlspecialchars((string) $course['course_id'], ENT_QUOTES, 'UTF-8') ?>">
+                <?= htmlspecialchars($course['course_code'] . ' — ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="editSlotDate">Date <span class="required">*</span></label>
+          <input type="date" name="slot_date" id="editSlotDate" min="<?= date('Y-m-d') ?>" required />
+        </div>
+
+        <div class="form-group">
+          <label for="editStartTime">Start Time <span class="required">*</span></label>
+          <input type="time" name="start_time" id="editStartTime" required />
+        </div>
+
+        <div class="form-group">
+          <label for="editEndTime">End Time <span class="required">*</span></label>
+          <input type="time" name="end_time" id="editEndTime" required />
+        </div>
+
+        <div class="form-group">
+          <label for="editConsultationType">Type <span class="required">*</span></label>
+          <select name="consultation_type" id="editConsultationType" required>
+            <option value="Face-to-Face">Face-to-Face</option>
+            <option value="Online">Online</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="editLocation">Location / Platform</label>
+          <input type="text" name="location" id="editLocation" placeholder="e.g. Room 4.02 or Google Meet" />
+        </div>
+
+        <div class="form-group hidden" id="editMeetingLinkGroup">
+          <label for="editMeetingLink">Meeting Link <span class="required">*</span></label>
+          <input type="url" name="meeting_link" id="editMeetingLink" placeholder="https://meet.google.com/..." />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="editSlotModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Slot Confirmation Modal -->
+  <div id="deleteSlotModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteSlotTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="deleteSlotTitle">Delete Consultation Slot</h3>
+        <button type="button" class="icon-btn" data-close-modal="deleteSlotModal" aria-label="Close modal">×</button>
+      </div>
+      <p id="deleteSlotMessage" class="modal-body-text"></p>
+      <form action="../actions/lecturer_delete_slot.php" method="POST">
+        <input type="hidden" name="slot_id" id="deleteSlotId" value="" />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="deleteSlotModal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm">Yes, Delete</button>
+        </div>
+      </form>
     </div>
   </div>
 

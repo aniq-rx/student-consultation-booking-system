@@ -186,7 +186,7 @@ if (isset($conn) && $conn instanceof mysqli) {
                   <?php if ($slot['is_expired']): ?>
                     <span class="text-muted" style="font-size: 0.8rem;">Expired</span>
                   <?php elseif ($slot['is_available']): ?>
-                    <button type="button" class="btn btn-primary btn-sm"
+                    <button type="button" id="bookBtn" class="btn btn-primary btn-sm"
                       data-open-booking
                       data-slot-id="<?= (int) $slot['slot_id'] ?>"
                       data-lecturer="<?= htmlspecialchars($slot['lecturer']) ?>"
@@ -196,7 +196,7 @@ if (isset($conn) && $conn instanceof mysqli) {
                       data-slot-time="<?= htmlspecialchars($slot['time']) ?>"
                       data-type="<?= htmlspecialchars($slot['type']) ?>"
                       data-location="<?= htmlspecialchars($slot['location']) ?>">
-                      Request Slot
+                      Book Slot
                     </button>
                   <?php else: ?>
                     <span class="text-muted" style="font-size: 0.8rem;">

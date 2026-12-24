@@ -10,7 +10,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" &&
     $username = trim($_POST['username']);
     $password = $_POST['password'];
 
-
     // CHECK STUDENTS TABLE
     $sql_student = "SELECT * FROM student WHERE username = ?";
     $stmt_student = mysqli_prepare($conn, $sql_student);
