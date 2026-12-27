@@ -223,7 +223,7 @@ INSERT INTO `student` (`matric_no`, `full_name`, `username`, `password`, `email`
 ('295211', 'Faris Haikal', 'faris_haikal', '123', 'faris_haikal@student.uum.edu.my', NULL),
 ('301234', 'Muhammad Khairul Amar', 'khairul_amar', '123', 'khairul_amar@soc.uum.edu.my', NULL),
 ('30456', 'Jun Hwa', 'jun_hwa', '123', 'jun_hwa@soc.uum.edu.my', 'SE'),
-('309732', 'Muhammad Aniq Raizal bin Abdullah', 'aniq_raizal', '1234', 'aniq_raizal@student.uum.edu.my', 'School Of Computing'),
+('309732', 'Muhammad Aniq Raizal bin Abdullah', 'aniq_raizal', '123', 'aniq_raizal@student.uum.edu.my', 'School Of Computing'),
 ('546254', 'Khai', 'khai_mai', '123', 'khai_mai@soc.uum.edu.my', 'SE');
 
 --

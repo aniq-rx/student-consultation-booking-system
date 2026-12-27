@@ -47,6 +47,7 @@ $roleMeta = [
             ['id' => 'users', 'label' => 'Manage Users', 'icon' => '👥', 'href' => 'admin/users.php', 'pill' => null],
             ['id' => 'consultations', 'label' => 'All Consultations', 'icon' => '☰', 'href' => 'admin/consultations.php', 'pill' => null],
             ['id' => 'courses', 'label' => 'All Courses', 'icon' => '📚', 'href' => 'admin/courses.php', 'pill' => null],
+            ['id' => 'notifications', 'label' => 'All Notifications', 'icon' => '�', 'href' => 'admin/notifications.php', 'pill' => null],
         ]
     ]
 ];
