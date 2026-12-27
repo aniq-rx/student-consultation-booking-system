@@ -103,23 +103,45 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 7. Lecturer: Toggle Online Meeting Link vs Face-to-Face Location (Mod 3)
+  // 7. Lecturer: Toggle Online Meeting Link & Platform Dropdown vs Face-to-Face Location (Mod 3)
   const typeSelect = document.querySelector("[data-toggle-type]");
   const linkGroup = document.getElementById("meetingLinkGroup");
   const linkInput = document.getElementById("meeting_link");
+  const locationLabel = document.getElementById("locationLabel");
   const locationInput = document.getElementById("location");
+  const platformSelect = document.getElementById("platform");
+
   if (typeSelect && linkGroup) {
     const syncFields = () => {
       const isOnline = typeSelect.value === "Online";
+
+      // Toggle Online Meeting Link
       linkGroup.classList.toggle("hidden", !isOnline);
       if (linkInput) linkInput.required = isOnline;
-      if (locationInput) {
-        locationInput.placeholder = isOnline ? "e.g. Google Meet / Webex" : "e.g. SOC Building, Room 4.02";
+
+      // Toggle Text Input (Face-to-Face) vs Dropdown (Online)
+      if (locationInput && platformSelect) {
+        locationInput.classList.toggle("hidden", isOnline);
+        locationInput.disabled = isOnline;
+        locationInput.required = !isOnline;
+
+        platformSelect.classList.toggle("hidden", !isOnline);
+        platformSelect.disabled = !isOnline;
+        platformSelect.required = isOnline;
+      }
+
+      // Update Label
+      if (locationLabel) {
+        locationLabel.innerHTML = isOnline
+          ? 'Online Platform <span class="required">*</span>'
+          : 'Consultation Location <span class="required">*</span>';
+        locationLabel.setAttribute("for", isOnline ? "platform" : "location");
       }
     };
+
     typeSelect.addEventListener("change", syncFields);
     syncFields();
-  }
+  } 
 
   // 8. Lecturer: Open Reject Modal
   const rejectModal = document.getElementById("rejectModal");

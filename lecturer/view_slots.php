@@ -48,6 +48,7 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/slots.css" />
   <link rel="stylesheet" href="../css/consultations.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -174,13 +175,10 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                               data-meeting-link="<?= htmlspecialchars($slot['meeting_link'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                             >Edit</button>
 
-                            <button
-                              type="button"
-                              class="btn btn-danger-outline btn-sm"
-                              data-open-delete-slot
-                              data-slot-id="<?= htmlspecialchars((string) $slot['slot_id'], ENT_QUOTES, 'UTF-8') ?>"
-                              data-summary="<?= htmlspecialchars($slot['course_code'] . ' on ' . $formattedDate . ' (' . $formattedStart . ')', ENT_QUOTES, 'UTF-8') ?>"
-                            >Delete</button>
+                            <form class="delete-slot-form" action="../actions/lecturer_delete_slot.php" method="POST" style="display: inline;">
+                              <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>" />
+                              <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                            </form>
                           <?php endif; ?>
                         </div>
                       </td>
@@ -249,7 +247,7 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
         <h3 id="editSlotTitle">Edit Consultation Slot</h3>
         <button type="button" class="icon-btn" data-close-modal="editSlotModal" aria-label="Close modal">×</button>
       </div>
-      <form action="../actions/lecturer_edit_slot.php" method="POST">
+      <form class="edit-form" action="../actions/lecturer_edit_slot.php" method="POST">
         <input type="hidden" name="slot_id" id="editSlotId" value="" />
 
         <div class="form-group">
@@ -304,24 +302,69 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     </div>
   </div>
 
-  <!-- Delete Slot Confirmation Modal -->
-  <div id="deleteSlotModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteSlotTitle">
-    <div class="modal-card modal-sm">
-      <div class="modal-header">
-        <h3 id="deleteSlotTitle">Delete Consultation Slot</h3>
-        <button type="button" class="icon-btn" data-close-modal="deleteSlotModal" aria-label="Close modal">×</button>
-      </div>
-      <p id="deleteSlotMessage" class="modal-body-text"></p>
-      <form action="../actions/lecturer_delete_slot.php" method="POST">
-        <input type="hidden" name="slot_id" id="deleteSlotId" value="" />
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="deleteSlotModal">Cancel</button>
-          <button type="submit" class="btn btn-danger btn-sm">Yes, Delete</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script src="../js/ui.js"></script>
+  <script>
+    document.querySelectorAll('.edit-form').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        Swal.fire({
+          title: 'Edit consultation slot?',
+          text: 'This consultation slot will be edited.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, edit',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#2563eb',
+          cancelButtonColor: '#6b7280'
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            HTMLFormElement.prototype.submit.call(form);
+          }
+        });
+      });
+    });
+
+    document.querySelectorAll('.delete-slot-form').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        Swal.fire({
+          title: 'Delete Slot?',
+          text: 'This slot will be deleted.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, delete slot',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#6b7280'
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            HTMLFormElement.prototype.submit.call(form);
+          }
+        });
+      });
+    });
+
+    <?php if ($flashSuccess !== ''): ?>
+    Swal.fire({
+      icon: 'success',
+      title: 'Success!',
+      text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      confirmButtonColor: '#2563eb',
+      timer: 1500,
+      timerProgressBar: true
+    });
+    <?php elseif ($flashError !== ''): ?>
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops! Something went wrong',
+      text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      confirmButtonColor: '#dc2626'
+    });
+    <?php endif; ?>
+  </script>
 </body>
 </html>

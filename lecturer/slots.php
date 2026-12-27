@@ -25,8 +25,9 @@ $mySlots = [];
 $course = [];
 
 if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
+  //retrieve course code, course_name, course_group
   $courseStmt = $conn->prepare(
-    'SELECT course_id, course_code, course_name
+    'SELECT course_id, course_code, course_name, course_group
      FROM course
       WHERE staff_no = ?
      ORDER BY course_code ASC'
@@ -40,7 +41,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
     $courseStmt->close();
 
     $stmt = $conn->prepare(
-        'SELECT cs.slot_id, c.course_code, c.course_name, cs.slot_date, cs.start_time, cs.end_time,
+        'SELECT cs.slot_id, c.course_code, c.course_group, c.course_name, cs.slot_date, cs.start_time, cs.end_time,
           cs.consultation_type, cs.location, cs.meeting_link, cs.is_available
          FROM consultation_slot AS cs
          JOIN course AS c ON c.course_id = cs.course_id
@@ -101,8 +102,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
                 <option value="">Select a course</option>
                 <?php foreach ($course as $course): ?>
                   <option value="<?= (int) $course['course_id'] ?>">
-                    <!-- <?= htmlspecialchars($course['course_code'] . ' — ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?> -->
-                   <?= htmlspecialchars($course['course_code'] . ' — ' . $course['course_name'], ENT_QUOTES, 'UTF-8') ?>
+                   <?= htmlspecialchars($course['course_code'] . ' | ' . $course['course_name'] . ' (' . $course['course_group'] . ')' , ENT_QUOTES, 'UTF-8') ?>
                   </option>
                 <?php endforeach; ?>
               </select>
@@ -127,8 +127,20 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
               </select>
             </div>
             <div class="form-group" id="locationGroup">
-              <label for="location">Consultation Location / Platform <span class="required">*</span></label>
+              <label for="location" id="locationLabel">Consultation Location <span class="required">*</span></label>
+              
+              <!-- Face-to-Face: Text Input -->
               <input type="text" id="location" name="location" placeholder="e.g. SOC Building, Room 4.02" required />
+              
+              <!-- Online: Dropdown Select -->
+              <select id="platform" name="location" class="hidden" disabled>
+                <option value="">Select a platform</option>
+                <option value="Google Meet">Google Meet</option>
+                <option value="Microsoft Teams">Microsoft Teams</option>
+                <option value="Zoom">Zoom</option>
+                <option value="Webex">Webex</option>
+                <option value="Discord">Discord</option>
+              </select>
             </div>
             <div class="form-group hidden" id="meetingLinkGroup">
               <label for="meeting_link">Online Meeting Link <span class="required">*</span></label>
