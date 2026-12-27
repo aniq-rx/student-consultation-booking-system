@@ -79,7 +79,20 @@ try {
     if ($stmt->affected_rows > 0) {
         $_SESSION['flash_success'] = "Consultation slot updated successfully.";
     } else {
-        $_SESSION['flash_error'] = "No changes were made, or the slot is already booked.";
+        $checkStmt = $conn->prepare(
+            'SELECT is_available FROM consultation_slot WHERE slot_id = ? AND staff_no = ?'
+        );
+        $checkStmt->bind_param('is', $slotId, $staff_no);
+        $checkStmt->execute();
+        $checkStmt->bind_result($isAvailable);
+        $slotExists = $checkStmt->fetch();
+        $checkStmt->close();
+
+        if ($slotExists && (int) $isAvailable === 0) {
+            $_SESSION['flash_error'] = "This slot is already booked.";
+        } else {
+            $_SESSION['flash_error'] = "No changes were made.";
+        }
     }
     $stmt->close();
 } catch (mysqli_sql_exception $e) {

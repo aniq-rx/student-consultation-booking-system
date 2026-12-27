@@ -19,6 +19,8 @@ $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
+$timezone = new DateTimeZone('Asia/Kuala_Lumpur');
+$now = new DateTimeImmutable('now', $timezone);
 
 $staff_no = $_SESSION['staff_no'] ?? 0;
 $mySlots = [];
@@ -53,6 +55,10 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
     $result = $stmt->get_result();
 
     while ($row = $result->fetch_assoc()) {
+      $slotStart = new DateTimeImmutable($row['slot_date'] . ' ' . $row['start_time'], $timezone);
+        $isAvailable = (bool) $row['is_available'];
+        // Expired only if the start time has passed AND no student booked it
+        $isExpired = $isAvailable && ($slotStart <= $now);
         $mySlots[] = [
             'slot_id'      => $row['slot_id'],
             'course'       => $row['course_code'] . " " . $row['course_name'],
@@ -62,6 +68,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
             'location'     => $row['location'],
             'meeting_link' => $row['meeting_link'],
             'is_booked'    => !$row['is_available'],
+            'is_expired'        => $isExpired,
         ];
     }
     $stmt->close();
@@ -102,7 +109,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
                 <option value="">Select a course</option>
                 <?php foreach ($course as $course): ?>
                   <option value="<?= (int) $course['course_id'] ?>">
-                   <?= htmlspecialchars($course['course_code'] . ' | ' . $course['course_name'] . ' (' . $course['course_group'] . ')' , ENT_QUOTES, 'UTF-8') ?>
+                   <?= htmlspecialchars($course['course_code'] . ' (' . $course['course_group'] . ')' . ' | ' . $course['course_name'] , ENT_QUOTES, 'UTF-8') ?>
                   </option>
                 <?php endforeach; ?>
               </select>
@@ -156,15 +163,20 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
         <h3 style="margin-bottom: 14px;">Your Published Slots</h3>
         <div class="slots-grid">
           <?php foreach ($mySlots as $slot): ?>
-            <article class="slot-card <?= $slot['is_booked'] ? 'is-booked' : '' ?>">
+            <!-- <article class="slot-card <?= $slot['is_booked'] ? 'is-booked' : '' ?>"> -->
+              <article class="slot-card <?= ($slot['is_booked'] && !$slot['is_expired']) ? '' : 'is-booked' ?>">
               <div class="slot-top">
                 <div>
                   <div class="slot-lecturer"><?= htmlspecialchars($slot['course']) ?></div>
                   <div class="slot-dept"><?= htmlspecialchars($slot['date']) ?> | <?= htmlspecialchars($slot['time']) ?></div>
                 </div>
+                <?php if ($slot['is_expired']): ?>
+                  <span class="status-badge status-rejected">Expired</span>
+                <?php else: ?>
                 <span class="status-badge <?= $slot['is_booked'] ? 'status-pending' : 'status-approved' ?>">
                   <?= $slot['is_booked'] ? 'Booked' : 'Open' ?>
                 </span>
+                <?php endif; ?>
               </div>
               <div class="slot-details">
                 <span><strong>Type:</strong> <?= htmlspecialchars($slot['type']) ?></span>
@@ -218,13 +230,16 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
 </script>
 
 <?php if ($flashSuccess !== ''): ?>
+<?php
+  $isDeleted = stripos($flashSuccess, 'delet') !== false;
+  $alertTitle = $isDeleted ? 'Slot Deleted!' : 'Slot Published!';
+?>
 <script>
     Swal.fire({
         icon: 'success',
-        title: 'Slot Published!',
+        title: <?= json_encode($alertTitle) ?>,
         text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
         showConfirmButton: false,
-        confirmButtonColor: '#2563eb',
         timer: 2000,
         timerProgressBar: true
     });

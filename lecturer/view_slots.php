@@ -6,6 +6,10 @@ $role = 'lecturer';
 $activePage = 'view_slots';
 $pageTitle = 'View Slots';
 
+$staff_no = trim((string) ($_SESSION['staff_no'] ?? ''));
+$timezone = new DateTimeZone('Asia/Kuala_Lumpur');
+$now = new DateTimeImmutable('now', $timezone);
+
 if (!isset($_SESSION['staff_no'])) {
     echo "<script>
         alert('You must be logged in first');
@@ -13,8 +17,6 @@ if (!isset($_SESSION['staff_no'])) {
     </script>";
     exit();
 }
-
-$staff_no = trim((string) ($_SESSION['staff_no'] ?? ''));
 
 $query = "
     SELECT cs.*, course.course_code, course.course_name, cb.status
@@ -98,7 +100,10 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                 <tbody>
                   <?php $list = 1; while ($slot = mysqli_fetch_assoc($slots)): ?>
                     <?php
+                     $slotStart = new DateTimeImmutable($slot['slot_date'] . ' ' . $slot['start_time'], $timezone);
+                      // Expired only if the start time has passed AND no student booked it
                       $isAvailable = (int) $slot['is_available'] === 1;
+                      $isExpired = $isAvailable && ($slotStart <= $now);
                       $formattedDate = date('d/m/y', strtotime($slot['slot_date']));
                       $formattedStart = date('h:i A', strtotime($slot['start_time']));
                       $formattedEnd = date('h:i A', strtotime($slot['end_time']));
@@ -134,9 +139,13 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                         <?php endif; ?>
                       </td>
                       <td>
-                        <span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>">
-                          <?= $isAvailable ? 'Available' : 'Booked' ?>
-                        </span>
+                        <?php if ($isExpired): ?>
+                          <span class="status-badge status-rejected">Expired</span>
+                        <?php else: ?>
+                          <span class="status-badge status-<?= $isAvailable ? 'available' : 'not-available' ?>">
+                            <?= $isAvailable ? 'Available' : 'Booked' ?>
+                          </span>
+                        <?php endif; ?>
                       </td>
                       <td>
                         <span class="type-badge <?= $slot['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>">

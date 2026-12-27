@@ -30,140 +30,10 @@ $timezone = new DateTimeZone('Asia/Kuala_Lumpur');
 $now = new DateTimeImmutable('now', $timezone);
 $todayDate = $now->format('Y-m-d');
 
-/* ---------------------------------------------------------
-   Handle POST Actions (Create Request / Delete Request)
---------------------------------------------------------- */
+
+  // Handle POST Action (Delete Request)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
-
-    if ($action === 'create_request') {
-        $courseId = (int) ($_POST['course_id'] ?? 0);
-        $requestedDate = trim($_POST['requested_date'] ?? '');
-        $startTime = trim($_POST['start_time'] ?? '');
-        $endTime = trim($_POST['end_time'] ?? '');
-        $consultationType = $_POST['consultation_type'] ?? '';
-        $reason = trim($_POST['reason'] ?? '');
-
-        if ($courseId <= 0 || $requestedDate === '' || $startTime === '' || $endTime === '' || $reason === '') {
-            $_SESSION['flash_error'] = 'Please fill in all required fields.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        if (!in_array($consultationType, ['Face-to-Face', 'Online'], true)) {
-            $_SESSION['flash_error'] = 'Invalid consultation type selected.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        $startDt = DateTimeImmutable::createFromFormat('Y-m-d H:i', $requestedDate . ' ' . $startTime, $timezone);
-        $endDt = DateTimeImmutable::createFromFormat('Y-m-d H:i', $requestedDate . ' ' . $endTime, $timezone);
-
-        if (!$startDt || !$endDt) {
-            $_SESSION['flash_error'] = 'Invalid date or time format.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        if ($startDt <= $now) {
-            $_SESSION['flash_error'] = 'Requested date and start time must be in the future.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        if ($endDt <= $startDt) {
-            $_SESSION['flash_error'] = 'End time must be later than start time.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        // Verify student is enrolled in the selected course and get staff_no
-        $courseStmt = $conn->prepare("
-            SELECT c.course_id, c.course_code, c.staff_no
-            FROM enrollment e
-            INNER JOIN course c ON e.course_id = c.course_id
-            WHERE e.matric_no = ? AND c.course_id = ?
-            LIMIT 1
-        ");
-        $courseStmt->bind_param('si', $matric_no, $courseId);
-        $courseStmt->execute();
-        $courseRow = $courseStmt->get_result()->fetch_assoc();
-        $courseStmt->close();
-
-        if (!$courseRow) {
-            $_SESSION['flash_error'] = 'You can only request consultations for courses you are enrolled in.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        $startTimeSql = $startDt->format('H:i:s');
-        $endTimeSql = $endDt->format('H:i:s');
-
-        // Prevent overlapping requests by the same student
-        $overlapStmt = $conn->prepare("
-            SELECT request_id
-            FROM consultation_request
-            WHERE matric_no = ?
-              AND requested_date = ?
-              AND start_time < ?
-              AND end_time > ?
-            LIMIT 1
-        ");
-        $overlapStmt->bind_param('ssss', $matric_no, $requestedDate, $endTimeSql, $startTimeSql);
-        $overlapStmt->execute();
-        $hasOverlap = $overlapStmt->get_result()->num_rows > 0;
-        $overlapStmt->close();
-
-        if ($hasOverlap) {
-            $_SESSION['flash_error'] = 'You already have a request that overlaps with this date and time.';
-            header('Location: request_slot.php');
-            exit();
-        }
-
-        $staffNo = $courseRow['staff_no'];
-
-        // Insert consultation request
-        $insertStmt = $conn->prepare("
-            INSERT INTO consultation_request
-                (matric_no, course_id, staff_no, requested_date, start_time, end_time, consultation_type, reason)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-        $insertStmt->bind_param(
-            'sissssss',
-            $matric_no,
-            $courseId,
-            $staffNo,
-            $requestedDate,
-            $startTimeSql,
-            $endTimeSql,
-            $consultationType,
-            $reason
-        );
-
-        if ($insertStmt->execute()) {
-            // Notify lecturer
-            $formattedDate = $startDt->format('d M Y');
-            $formattedTime = $startDt->format('h:i A') . ' - ' . $endDt->format('h:i A');
-            $notifMsg = "New consultation slot request from {$matric_no} for {$courseRow['course_code']} on {$formattedDate} ({$formattedTime}).";
-            $notifRole = 'lecturer';
-
-            $notifStmt = $conn->prepare("
-                INSERT INTO notification (recipient_role, recipient_id, message)
-                VALUES (?, ?, ?)
-            ");
-            $notifStmt->bind_param('sss', $notifRole, $staffNo, $notifMsg);
-            $notifStmt->execute();
-            $notifStmt->close();
-
-            $_SESSION['flash_success'] = 'Consultation request submitted successfully.';
-        } else {
-            $_SESSION['flash_error'] = 'Failed to submit request. Please try again.';
-        }
-        $insertStmt->close();
-
-        header('Location: request_slot.php');
-        exit();
-    }
 
     if ($action === 'delete_request') {
         $requestId = (int) ($_POST['request_id'] ?? 0);
@@ -187,9 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-/* ---------------------------------------------------------
-   Fetch Student's Enrolled Courses for Dropdown
---------------------------------------------------------- */
+  //  Fetch Student's Enrolled Courses for Dropdown
 $enrolledCourses = [];
 $enrollStmt = $conn->prepare("
     SELECT c.course_id, c.course_code, c.course_name, c.course_group,
@@ -205,9 +73,7 @@ $enrollStmt->execute();
 $enrolledCourses = $enrollStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $enrollStmt->close();
 
-/* ---------------------------------------------------------
-   Fetch Student's Submitted Requests (with Filters)
---------------------------------------------------------- */
+  //  Fetch Student's Submitted Requests (with Filters)
 $sql = "
     SELECT r.*, c.course_code, c.course_name, c.course_group, l.full_name AS lecturer_name
     FROM consultation_request r
@@ -258,6 +124,7 @@ $reqStmt->close();
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/slots.css" />
   <link rel="stylesheet" href="../css/request_slot.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -286,9 +153,7 @@ $reqStmt->close();
                 <p>You are not enrolled in any courses yet. Please contact your administrator first.</p>
               </div>
             <?php else: ?>
-              <form method="POST" action="request_slot.php" class="req-form" id="requestSlotForm">
-                <input type="hidden" name="action" value="create_request" />
-
+              <form method="POST" action="../actions/student_request_slot.php" class="req-form" id="requestSlotForm">
                 <div class="form-group">
                   <label for="course_id">Course & Lecturer</label>
                   <select name="course_id" id="course_id" required>
@@ -414,7 +279,7 @@ $reqStmt->close();
 
                     <div class="req-footer">
                       <small class="req-timestamp">Submitted: <?= htmlspecialchars($submittedAt) ?></small>
-                      <form method="POST" action="request_slot.php" onsubmit="return confirm('Delete this consultation request?');">
+                      <form method="POST" action="request_slot.php" class="delete-req-form">
                         <input type="hidden" name="action" value="delete_request" />
                         <input type="hidden" name="request_id" value="<?= (int) $req['request_id'] ?>" />
                         <button type="submit" class="btn-cancel-req">Delete</button>
@@ -443,14 +308,82 @@ $reqStmt->close();
       });
     }
 
+    // SweetAlert on Submit Request
     if (form) {
       form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
         if (startTimeInput.value && endTimeInput.value && endTimeInput.value <= startTimeInput.value) {
-          e.preventDefault();
-          alert('End time must be later than start time.');
+          Swal.fire({
+            icon: 'warning',
+            title: 'Invalid Time',
+            text: 'End time must be later than start time.',
+            confirmButtonColor: '#2563eb'
+          });
+          return;
         }
+
+        Swal.fire({
+          title: 'Submit Consultation Request?',
+          text: 'Your request will be sent to the lecturer.',
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, submit',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#2563eb',
+          cancelButtonColor: '#6b7280'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            HTMLFormElement.prototype.submit.call(form);
+          }
+        });
       });
     }
+
+    // SweetAlert for Delete Request forms
+    document.querySelectorAll('.delete-req-form').forEach((delForm) => {
+      delForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        Swal.fire({
+          title: 'Delete Request?',
+          text: 'This consultation request will be removed.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, delete',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#6b7280'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            HTMLFormElement.prototype.submit.call(delForm);
+          }
+        });
+      });
+    });
   </script>
+
+  <?php if ($flashSuccess !== ''): ?>
+  <script>
+    Swal.fire({
+      icon: 'success',
+      title: 'Success!',
+      text: <?= json_encode($flashSuccess, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      showConfirmButton: false,
+      timer: 2000,
+      timerProgressBar: true
+    });
+  </script>
+  <?php elseif ($flashError !== ''): ?>
+  <script>
+    Swal.fire({
+      icon: 'error',
+      title: 'Oops! Something went wrong',
+      text: <?= json_encode($flashError, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+      confirmButtonText: 'OK',
+      confirmButtonColor: '#dc2626'
+    });
+  </script>
+  <?php endif; ?>
 </body>
 </html>
