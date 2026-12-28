@@ -295,6 +295,7 @@ $reqStmt->close();
     </div>
   </div>
 
+  <script src="../js/ui.js"></script>
   <script>
     const reasonField = document.getElementById('reason');
     const charCount = document.getElementById('charCount');
