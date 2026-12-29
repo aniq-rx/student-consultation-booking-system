@@ -78,12 +78,16 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.addEventListener("click", () => {
         document.getElementById("modalSlotId").value = btn.dataset.slotId;
         document.getElementById("course_code").value = btn.dataset.course;
+        const locationPart =
+          btn.dataset.type === "Online" || !btn.dataset.location
+            ? ""
+            : ` (${btn.dataset.location})`;
         document.getElementById("bookingSlotSummary").innerHTML = `
           <strong>${btn.dataset.lecturer}</strong><br />  
           Course: <strong>${btn.dataset.course} | ${btn.dataset.courseN} </strong><br />
           Date: <strong>${btn.dataset.slotDate}</strong><br />
           Time: <strong>${btn.dataset.slotTime}</strong><br />
-          Type: <strong>${btn.dataset.type}</strong> (${btn.dataset.location})
+          Type: <strong>${btn.dataset.type}</strong>${locationPart}
         `;
         bookingModal.classList.remove("hidden");
       });
@@ -103,45 +107,37 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 7. Lecturer: Toggle Online Meeting Link & Platform Dropdown vs Face-to-Face Location (Mod 3)
+  // 7. Lecturer: Toggle Location (Face-to-Face) vs Meeting Link (Online)
   const typeSelect = document.querySelector("[data-toggle-type]");
+  const locationGroup = document.getElementById("locationGroup");
+  const locationInput = document.getElementById("location");
   const linkGroup = document.getElementById("meetingLinkGroup");
   const linkInput = document.getElementById("meeting_link");
-  const locationLabel = document.getElementById("locationLabel");
-  const locationInput = document.getElementById("location");
-  const platformSelect = document.getElementById("platform");
 
-  if (typeSelect && linkGroup) {
+  if (typeSelect && locationGroup && linkGroup) {
     const syncFields = () => {
       const isOnline = typeSelect.value === "Online";
 
-      // Toggle Online Meeting Link
-      linkGroup.classList.toggle("hidden", !isOnline);
-      if (linkInput) linkInput.required = isOnline;
-
-      // Toggle Text Input (Face-to-Face) vs Dropdown (Online)
-      if (locationInput && platformSelect) {
-        locationInput.classList.toggle("hidden", isOnline);
+      // Face-to-Face: show location, hide & disable meeting link
+      locationGroup.classList.toggle("hidden", isOnline);
+      if (locationInput) {
         locationInput.disabled = isOnline;
         locationInput.required = !isOnline;
-
-        platformSelect.classList.toggle("hidden", !isOnline);
-        platformSelect.disabled = !isOnline;
-        platformSelect.required = isOnline;
+        if (isOnline) locationInput.value = "";
       }
 
-      // Update Label
-      if (locationLabel) {
-        locationLabel.innerHTML = isOnline
-          ? 'Online Platform <span class="required">*</span>'
-          : 'Consultation Location <span class="required">*</span>';
-        locationLabel.setAttribute("for", isOnline ? "platform" : "location");
+      // Online: show meeting link, hide & disable location
+      linkGroup.classList.toggle("hidden", !isOnline);
+      if (linkInput) {
+        linkInput.disabled = !isOnline;
+        linkInput.required = isOnline;
+        if (!isOnline) linkInput.value = "";
       }
     };
 
     typeSelect.addEventListener("change", syncFields);
     syncFields();
-  } 
+  }
 
   // 8. Lecturer: Open Reject Modal
   const rejectModal = document.getElementById("rejectModal");
@@ -156,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 8. Lecturer: Open Reject Modal
+  // 8. Lecturer: Open Approve Modal
   const approveModal = document.getElementById("approveModal");
   if (approveModal) {
     document.querySelectorAll("[data-open-approve]").forEach((btn) => {
@@ -168,7 +164,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
-  
 
   // 9. Close Any Modal
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
@@ -232,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("detailDate").textContent = btn.dataset.date;
         document.getElementById("detailTime").textContent = btn.dataset.time;
         document.getElementById("detailType").textContent = btn.dataset.type;
-        document.getElementById("detailLocation").textContent = btn.dataset.location;
+        document.getElementById("detailLocation").textContent = btn.dataset.location ?? "";
         document.getElementById("detailAvailability").textContent = btn.dataset.availability;
         document.getElementById("detailStatus").textContent = btn.dataset.status;
 
@@ -249,7 +244,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
-  
 
   // 12. Lecturer: Open Delete Slot Modal
   const deleteSlotModal = document.getElementById("deleteSlotModal");
@@ -271,14 +265,30 @@ document.addEventListener("DOMContentLoaded", () => {
     const editLinkGroup = document.getElementById("editMeetingLinkGroup");
     const editLinkInput = document.getElementById("editMeetingLink");
     const editLocationInput = document.getElementById("editLocation");
+    const editLocationGroup =
+      document.getElementById("editLocationGroup") ||
+      editLocationInput?.closest(".form-group");
 
     const syncEditFields = () => {
       const isOnline = editType.value === "Online";
-      editLinkGroup.classList.toggle("hidden", !isOnline);
-      editLinkInput.required = isOnline;
-      editLocationInput.placeholder = isOnline
-        ? "e.g. Google Meet / Webex"
-        : "e.g. SOC Building, Room 4.02";
+
+      if (editLocationGroup) {
+        editLocationGroup.classList.toggle("hidden", isOnline);
+      }
+      if (editLocationInput) {
+        editLocationInput.disabled = isOnline;
+        editLocationInput.required = !isOnline;
+        if (isOnline) editLocationInput.value = "";
+      }
+
+      if (editLinkGroup) {
+        editLinkGroup.classList.toggle("hidden", !isOnline);
+      }
+      if (editLinkInput) {
+        editLinkInput.disabled = !isOnline;
+        editLinkInput.required = isOnline;
+        if (!isOnline) editLinkInput.value = "";
+      }
     };
 
     editType.addEventListener("change", syncEditFields);
@@ -291,8 +301,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("editStartTime").value = btn.dataset.startTime;
         document.getElementById("editEndTime").value = btn.dataset.endTime;
         editType.value = btn.dataset.type;
-        editLocationInput.value = btn.dataset.location;
-        editLinkInput.value = btn.dataset.meetingLink;
+        editLocationInput.value = btn.dataset.location ?? "";
+        editLinkInput.value = btn.dataset.meetingLink ?? "";
 
         syncEditFields();
         editSlotModal.classList.remove("hidden");

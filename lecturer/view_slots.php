@@ -19,9 +19,17 @@ if (!isset($_SESSION['staff_no'])) {
 }
 
 $query = "
-    SELECT cs.*, course.course_code, course.course_name, cb.status
+    SELECT
+        cs.*,
+        course.course_code,
+        course.course_name,
+        cb.status,
+        cb.matric_no,
+        s.full_name,
+        s.email AS student_email
     FROM consultation_slot AS cs
     LEFT JOIN consultation_booking AS cb ON cs.slot_id = cb.slot_id
+    LEFT JOIN student AS s ON cb.matric_no = s.matric_no
     LEFT JOIN course ON cs.course_id = course.course_id
     WHERE cs.staff_no = ?
     ORDER BY cs.slot_date ASC, cs.start_time ASC
@@ -100,7 +108,7 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                 <tbody>
                   <?php $list = 1; while ($slot = mysqli_fetch_assoc($slots)): ?>
                     <?php
-                     $slotStart = new DateTimeImmutable($slot['slot_date'] . ' ' . $slot['start_time'], $timezone);
+                      $slotStart = new DateTimeImmutable($slot['slot_date'] . ' ' . $slot['start_time'], $timezone);
                       // Expired only if the start time has passed AND no student booked it
                       $isAvailable = (int) $slot['is_available'] === 1;
                       $isExpired = $isAvailable && ($slotStart <= $now);
@@ -108,31 +116,35 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                       $formattedStart = date('h:i A', strtotime($slot['start_time']));
                       $formattedEnd = date('h:i A', strtotime($slot['end_time']));
                       $bookingStatus = !empty($slot['status']) ? $slot['status'] : 'No booking';
+
+                      $studentName = trim((string) ($slot['full_name'] ?? ''));
+                      $studentMatric = trim((string) ($slot['matric_no'] ?? ''));
+                      $studentEmail = trim((string) ($slot['student_email'] ?? ''));
                     ?>
                     <tr>
                       <td><?= $list++ ?></td>
-                      <td><?= htmlspecialchars($slot['course_code'], ENT_QUOTES, 'UTF-8') ?></td>
-                      <td><?= htmlspecialchars($slot['course_name'], ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><?= htmlspecialchars((string) $slot['course_code'], ENT_QUOTES, 'UTF-8') ?></td>
+                      <td><?= htmlspecialchars((string) $slot['course_name'], ENT_QUOTES, 'UTF-8') ?></td>
                       <td><?= htmlspecialchars($formattedDate, ENT_QUOTES, 'UTF-8') ?></td>
                       <td><?= htmlspecialchars($formattedStart, ENT_QUOTES, 'UTF-8') ?></td>
                       <td><?= htmlspecialchars($formattedEnd, ENT_QUOTES, 'UTF-8') ?></td>
                       <td>
                         <?php if ($slot['consultation_type'] === 'Online'): ?>
                           <?php if (!empty($slot['meeting_link'])): ?>
-                            <a class="link-btn" href="<?= htmlspecialchars($slot['meeting_link'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">
-                              <?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                            <a class="link-btn" href="<?= htmlspecialchars((string) $slot['meeting_link'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">
+                              <?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                             </a>
                           <?php else: ?>
-                            <?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                           <?php endif; ?>
                         <?php else: ?>
-                          <?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                          <?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                         <?php endif; ?>
                       </td>
                       <td>
                         <?php if (!empty($slot['status'])): ?>
                           <span class="status-badge status-<?= htmlspecialchars(strtolower((string) $slot['status']), ENT_QUOTES, 'UTF-8') ?>">
-                            <?= htmlspecialchars($slot['status'], ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars((string) $slot['status'], ENT_QUOTES, 'UTF-8') ?>
                           </span>
                         <?php else: ?>
                           <span class="text-muted">No booking</span>
@@ -149,7 +161,7 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                       </td>
                       <td>
                         <span class="type-badge <?= $slot['consultation_type'] === 'Online' ? 'type-online' : 'type-f2f' ?>">
-                          <?= htmlspecialchars($slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>
+                          <?= htmlspecialchars((string) $slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>
                         </span>
                       </td>
                       <td>
@@ -158,30 +170,33 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                             type="button"
                             class="btn btn-ghost btn-sm"
                             data-open-slot-details
-                            data-course-code="<?= htmlspecialchars($slot['course_code'], ENT_QUOTES, 'UTF-8') ?>"
-                            data-course-name="<?= htmlspecialchars($slot['course_name'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-course-code="<?= htmlspecialchars((string) $slot['course_code'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-course-name="<?= htmlspecialchars((string) $slot['course_name'], ENT_QUOTES, 'UTF-8') ?>"
                             data-date="<?= htmlspecialchars($formattedDate, ENT_QUOTES, 'UTF-8') ?>"
                             data-time="<?= htmlspecialchars($formattedStart . ' - ' . $formattedEnd, ENT_QUOTES, 'UTF-8') ?>"
-                            data-type="<?= htmlspecialchars($slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>"
-                            data-location="<?= htmlspecialchars($slot['location'] ?? '-', ENT_QUOTES, 'UTF-8') ?>"
-                            data-meeting-link="<?= htmlspecialchars($slot['meeting_link'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                            data-status="<?= htmlspecialchars($bookingStatus, ENT_QUOTES, 'UTF-8') ?>"
+                            data-type="<?= htmlspecialchars((string) $slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-location="<?= htmlspecialchars((string) ($slot['location'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>"
+                            data-meeting-link="<?= htmlspecialchars((string) ($slot['meeting_link'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                            data-status="<?= htmlspecialchars((string) $bookingStatus, ENT_QUOTES, 'UTF-8') ?>"
                             data-availability="<?= $isAvailable ? 'Available' : 'Booked' ?>"
+                            data-student-name="<?= htmlspecialchars($studentName, ENT_QUOTES, 'UTF-8') ?>"
+                            data-student-matric="<?= htmlspecialchars($studentMatric, ENT_QUOTES, 'UTF-8') ?>"
+                            data-student-email="<?= htmlspecialchars($studentEmail, ENT_QUOTES, 'UTF-8') ?>"
                           >View</button>
 
                           <?php if ($isAvailable): ?>
-                            <button 
+                            <button
                               type="button"
                               class="btn btn-primary btn-sm"
                               data-open-edit-slot
                               data-slot-id="<?= htmlspecialchars((string) $slot['slot_id'], ENT_QUOTES, 'UTF-8') ?>"
                               data-course-id="<?= htmlspecialchars((string) $slot['course_id'], ENT_QUOTES, 'UTF-8') ?>"
-                              data-date="<?= htmlspecialchars($slot['slot_date'], ENT_QUOTES, 'UTF-8') ?>"
-                              data-start-time="<?= htmlspecialchars(substr($slot['start_time'], 0, 5), ENT_QUOTES, 'UTF-8') ?>"
-                              data-end-time="<?= htmlspecialchars(substr($slot['end_time'], 0, 5), ENT_QUOTES, 'UTF-8') ?>"
-                              data-type="<?= htmlspecialchars($slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>"
-                              data-location="<?= htmlspecialchars($slot['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                              data-meeting-link="<?= htmlspecialchars($slot['meeting_link'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                              data-date="<?= htmlspecialchars((string) $slot['slot_date'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-start-time="<?= htmlspecialchars(substr((string) $slot['start_time'], 0, 5), ENT_QUOTES, 'UTF-8') ?>"
+                              data-end-time="<?= htmlspecialchars(substr((string) $slot['end_time'], 0, 5), ENT_QUOTES, 'UTF-8') ?>"
+                              data-type="<?= htmlspecialchars((string) $slot['consultation_type'], ENT_QUOTES, 'UTF-8') ?>"
+                              data-location="<?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                              data-meeting-link="<?= htmlspecialchars((string) ($slot['meeting_link'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                             >Edit</button>
 
                             <form class="delete-slot-form" action="../actions/lecturer_delete_slot.php" method="POST" style="display: inline;">
@@ -237,6 +252,18 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
         <div class="detail-item">
           <span class="detail-label">Booking Status</span>
           <span class="detail-value" id="detailStatus"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Booked By</span>
+          <span class="detail-value" id="detailStudentName">No booking yet</span>
+        </div>
+        <div class="detail-item hidden" id="detailStudentMatricWrap">
+          <span class="detail-label">Matric No.</span>
+          <span class="detail-value" id="detailStudentMatric"></span>
+        </div>
+        <div class="detail-item hidden" id="detailStudentEmailWrap">
+          <span class="detail-label">Student Email</span>
+          <a id="detailStudentEmail" href="#" class="link-btn" style="text-decoration: underline;"></a>
         </div>
         <div class="detail-item hidden" id="detailLinkWrap">
           <span class="detail-label">Meeting Link</span>
@@ -313,6 +340,42 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
   <script src="../js/ui.js"></script>
   <script>
+    document.addEventListener('click', function (event) {
+      const btn = event.target.closest('[data-open-slot-details]');
+      if (!btn) return;
+
+      const studentName = (btn.dataset.studentName || '').trim();
+      const studentMatric = (btn.dataset.studentMatric || '').trim();
+      const studentEmail = (btn.dataset.studentEmail || '').trim();
+
+      const nameEl = document.getElementById('detailStudentName');
+      const matricWrap = document.getElementById('detailStudentMatricWrap');
+      const matricEl = document.getElementById('detailStudentMatric');
+      const emailWrap = document.getElementById('detailStudentEmailWrap');
+      const emailEl = document.getElementById('detailStudentEmail');
+
+      const hasStudent = studentName !== '' || studentMatric !== '' || studentEmail !== '';
+      nameEl.textContent = hasStudent ? (studentName || '-') : 'No booking yet';
+
+      if (studentMatric !== '') {
+        matricEl.textContent = studentMatric;
+        matricWrap.classList.remove('hidden');
+      } else {
+        matricEl.textContent = '';
+        matricWrap.classList.add('hidden');
+      }
+
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail)) {
+        emailEl.textContent = studentEmail;
+        emailEl.href = 'mailto:' + studentEmail;
+        emailWrap.classList.remove('hidden');
+      } else {
+        emailEl.textContent = '';
+        emailEl.href = '#';
+        emailWrap.classList.add('hidden');
+      }
+    });
+
     document.querySelectorAll('.edit-form').forEach(function (form) {
       form.addEventListener('submit', function (event) {
         event.preventDefault();

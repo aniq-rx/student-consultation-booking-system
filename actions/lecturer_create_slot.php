@@ -12,11 +12,7 @@ $courseId = trim($_POST['course_code'] ?? '');
 $slotDate = trim($_POST['slot_date'] ?? '');
 $startTime = trim($_POST['start_time'] ?? '');
 $endTime = trim($_POST['end_time'] ?? '');
-$type = $_POST['consultation_type'] ?? 'Face-to-Face';
-$location = trim($_POST['location'] ?? '');
-$location = $location === '' ? null : $location;
-$meetingLink = trim($_POST['meeting_link'] ?? '');
-$meetingLink = $meetingLink === '' ? null : $meetingLink;
+$type = trim($_POST['consultation_type'] ?? 'Face-to-Face');
 
 if ($courseId === '' || $slotDate === '' || $startTime === '' || $endTime === '') {
     $_SESSION['flash_error'] = "Please fill in all required date, time, and course fields.";
@@ -30,15 +26,42 @@ if ($slotDate < date('Y-m-d')) {
     exit;
 }
 
-// MODIFICATION 3 — CONSULTATION TYPE VALIDATION
 if ($endTime <= $startTime) {
     $_SESSION['flash_error'] = "End time must be later than start time.";
     header("Location: ../lecturer/slots.php");
     exit;
 }
 
-if ($type === 'Online' && $meetingLink === null) {
-    $_SESSION['flash_error'] = "Please provide a meeting link for Online consultations.";
+// MODIFICATION 3 — CONSULTATION TYPE VALIDATION & NULL ENFORCEMENT
+if ($type === 'Online') {
+    $location = null;
+    $meetingLink = trim($_POST['meeting_link'] ?? '');
+    $meetingLink = $meetingLink === '' ? null : $meetingLink;
+
+    if ($meetingLink === null) {
+        $_SESSION['flash_error'] = "Please provide a meeting link for Online consultations.";
+        header("Location: ../lecturer/slots.php");
+        exit;
+    }
+
+    $scheme = strtolower((string) parse_url($meetingLink, PHP_URL_SCHEME));
+    if (!filter_var($meetingLink, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
+        $_SESSION['flash_error'] = "Please provide a valid http or https meeting link.";
+        header("Location: ../lecturer/slots.php");
+        exit;
+    }
+} elseif ($type === 'Face-to-Face') {
+    $location = trim($_POST['location'] ?? '');
+    $location = $location === '' ? null : $location;
+    $meetingLink = null;
+
+    if ($location === null) {
+        $_SESSION['flash_error'] = "Please provide a location for Face-to-Face consultations.";
+        header("Location: ../lecturer/slots.php");
+        exit;
+    }
+} else {
+    $_SESSION['flash_error'] = "Invalid consultation type selected.";
     header("Location: ../lecturer/slots.php");
     exit;
 }
@@ -75,7 +98,7 @@ try {
         throw new RuntimeException('Selected course was not found.');
     }
     $courseStmt->close();
-    
+
     $stmt = $conn->prepare($sql);
     $stmt->bind_param(
         'ssssssss',
@@ -95,7 +118,7 @@ try {
 
     $newSlotId = $conn->insert_id;
 
-    //notifications
+    // notifications
     // Fetch course details, lecturer name, and enrolled students for this slot
     $sql = "
         SELECT e.matric_no, c.course_code, c.course_group, l.full_name AS lecturer_name,
@@ -115,11 +138,12 @@ try {
     while ($row = $result->fetch_assoc()) {
         $formattedDate = date('d M Y', strtotime($row['slot_date']));
         $formattedTime = date('h:i A', strtotime($row['start_time']));
-        
+
         $msg = "New consultation slot for {$row['course_code']} (Group {$row['course_group']}) with {$row['lecturer_name']} on {$formattedDate} at {$formattedTime}.";
-        
+
         addNotification($conn, 'student', $row['matric_no'], $msg);
     }
+    $stmt->close();
 } catch (mysqli_sql_exception $e) {
     if ($e->getCode() === 1062) {
         $_SESSION['flash_error'] = 'You already have a slot at this date and start time.';

@@ -1,65 +1,59 @@
 <?php
 session_start();
 require_once '../config/db.php';
-$basePath = '../';
-$role = 'lecturer';
-$activePage = 'slots';
-$pageTitle = 'Add Consultation Slots';
+$basePath = '../';$role = 'lecturer';
+$activePage = 'slots';$pageTitle = 'Add Consultation Slots';
 // $pageSubtitle = 'Create available Face-to-Face or Online consultation slots for students';
 
-if(!isset($_SESSION['staff_no'])) {
-        echo "<script>
-            alert('You must be logged in first');
-            window.location.href='../index.php';
-        </script>";
+if (!isset($_SESSION['staff_no'])) {
+    echo "<script>
+        alert('You must be logged in first');
+        window.location.href='../index.php';
+    </script>";
     exit();
-    }
+}
 
-$flashSuccess = $_SESSION['flash_success'] ?? '';
-$flashError = $_SESSION['flash_error'] ?? '';
-unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+$flashSuccess =$_SESSION['flash_success'] ?? '';
+$flashError =$_SESSION['flash_error'] ?? '';
+unset($_SESSION['flash_success'],$_SESSION['flash_error']);
 
 $timezone = new DateTimeZone('Asia/Kuala_Lumpur');
-$now = new DateTimeImmutable('now', $timezone);
+$now = new DateTimeImmutable('now',$timezone);
 
-$staff_no = $_SESSION['staff_no'] ?? 0;
-$mySlots = [];
-$course = [];
+$staff_no =$_SESSION['staff_no'] ?? 0;
+$mySlots = [];$course = [];
 
-if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
-  //retrieve course code, course_name, course_group
-  $courseStmt = $conn->prepare(
-    'SELECT course_id, course_code, course_name, course_group
-     FROM course
-      WHERE staff_no = ?
-     ORDER BY course_code ASC'
-  );
-    $courseStmt->bind_param('s', $staff_no);
-    $courseStmt->execute();
-    $courseResult = $courseStmt->get_result();
-    while ($courseRow = $courseResult->fetch_assoc()) {
-        $course[] = $courseRow;
+if ($staff_no !== '' && isset($conn) &&$conn instanceof mysqli) {
+    // retrieve course code, course_name, course_group
+    $courseStmt =$conn->prepare(
+        'SELECT course_id, course_code, course_name, course_group
+         FROM course
+         WHERE staff_no = ?
+         ORDER BY course_code ASC'
+    );
+    $courseStmt->bind_param('s', $staff_no);$courseStmt->execute();
+    $courseResult =$courseStmt->get_result();
+    while ($courseRow =$courseResult->fetch_assoc()) {
+        $course[] =$courseRow;
     }
     $courseStmt->close();
 
-    $stmt = $conn->prepare(
+    $stmt =$conn->prepare(
         'SELECT cs.slot_id, c.course_code, c.course_group, c.course_name, cs.slot_date, cs.start_time, cs.end_time,
-          cs.consultation_type, cs.location, cs.meeting_link, cs.is_available
+                cs.consultation_type, cs.location, cs.meeting_link, cs.is_available
          FROM consultation_slot AS cs
          JOIN course AS c ON c.course_id = cs.course_id
-            WHERE cs.staff_no = ?
+         WHERE cs.staff_no = ?
          ORDER BY cs.slot_date ASC, cs.start_time ASC'
     );
-          $stmt->bind_param('s', $staff_no);
-          $stmt->execute();
-    $result = $stmt->get_result();
+    $stmt->bind_param('s', $staff_no);$stmt->execute();
+    $result =$stmt->get_result();
 
-    while ($row = $result->fetch_assoc()) {
-      $slotStart = new DateTimeImmutable($row['slot_date'] . ' ' . $row['start_time'], $timezone);
-        $isAvailable = (bool) $row['is_available'];
+    while ($row =$result->fetch_assoc()) {
+        $slotStart = new DateTimeImmutable($row['slot_date'] . ' ' . $row['start_time'],$timezone);
+        $isAvailable = (bool)$row['is_available'];
         // Expired only if the start time has passed AND no student booked it
-        $isExpired = $isAvailable && ($slotStart <= $now);
-        $mySlots[] = [
+        $isExpired = $isAvailable && ($slotStart <= $now);$mySlots[] = [
             'slot_id'      => $row['slot_id'],
             'course'       => $row['course_code'] . " " . $row['course_name'],
             'date'         => date('d/m/Y', strtotime($row['slot_date'])),
@@ -68,7 +62,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
             'location'     => $row['location'],
             'meeting_link' => $row['meeting_link'],
             'is_booked'    => !$row['is_available'],
-            'is_expired'        => $isExpired,
+            'is_expired'   => $isExpired,
         ];
     }
     $stmt->close();
@@ -107,9 +101,9 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
               <label for="course_code">Course Code <span class="required">*</span></label>
               <select id="course_code" name="course_code" required>
                 <option value="">Select a course</option>
-                <?php foreach ($course as $course): ?>
+                <?php foreach ($course as$course): ?>
                   <option value="<?= (int) $course['course_id'] ?>">
-                   <?= htmlspecialchars($course['course_code'] . ' (' . $course['course_group'] . ')' . ' | ' . $course['course_name'] , ENT_QUOTES, 'UTF-8') ?>
+                    <?= htmlspecialchars($course['course_code'] . ' (' . $course['course_group'] . ')' . ' | ' .$course['course_name'], ENT_QUOTES, 'UTF-8') ?>
                   </option>
                 <?php endforeach; ?>
               </select>
@@ -134,24 +128,12 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
               </select>
             </div>
             <div class="form-group" id="locationGroup">
-              <label for="location" id="locationLabel">Consultation Location <span class="required">*</span></label>
-              
-              <!-- Face-to-Face: Text Input -->
+              <label for="location">Consultation Location <span class="required">*</span></label>
               <input type="text" id="location" name="location" placeholder="e.g. SOC Building, Room 4.02" required />
-              
-              <!-- Online: Dropdown Select -->
-              <select id="platform" name="location" class="hidden" disabled>
-                <option value="">Select a platform</option>
-                <option value="Google Meet">Google Meet</option>
-                <option value="Microsoft Teams">Microsoft Teams</option>
-                <option value="Zoom">Zoom</option>
-                <option value="Webex">Webex</option>
-                <option value="Discord">Discord</option>
-              </select>
             </div>
             <div class="form-group hidden" id="meetingLinkGroup">
               <label for="meeting_link">Online Meeting Link <span class="required">*</span></label>
-              <input type="url" id="meeting_link" name="meeting_link" placeholder="https://meet.google.com/..." />
+              <input type="url" id="meeting_link" name="meeting_link" placeholder="https://meet.google.com/..." disabled />
             </div>
             <div class="form-group" style="justify-content: flex-end;">
               <button type="submit" class="btn btn-primary">+ Publish Slot</button>
@@ -162,27 +144,31 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
         <!-- Lecturer's Existing Slots -->
         <h3 style="margin-bottom: 14px;">Your Published Slots</h3>
         <div class="slots-grid">
-          <?php foreach ($mySlots as $slot): ?>
-            <!-- <article class="slot-card <?= $slot['is_booked'] ? 'is-booked' : '' ?>"> -->
-              <article class="slot-card <?= ($slot['is_booked'] && !$slot['is_expired']) ? '' : 'is-booked' ?>">
+          <?php foreach ($mySlots as$slot): ?>
+            <article class="slot-card <?= ($slot['is_booked'] && !$slot['is_expired']) ? '' : 'is-booked' ?>">
               <div class="slot-top">
                 <div>
                   <div class="slot-lecturer"><?= htmlspecialchars($slot['course']) ?></div>
-                  <div class="slot-dept"><?= htmlspecialchars($slot['date']) ?> | <?= htmlspecialchars($slot['time']) ?></div>
+                  <div class="slot-dept"><?= htmlspecialchars($slot['date']) ?> \vert{} <?= htmlspecialchars($slot['time']) ?></div>
                 </div>
                 <?php if ($slot['is_expired']): ?>
                   <span class="status-badge status-rejected">Expired</span>
                 <?php else: ?>
-                <span class="status-badge <?= $slot['is_booked'] ? 'status-pending' : 'status-approved' ?>">
-                  <?= $slot['is_booked'] ? 'Booked' : 'Open' ?>
-                </span>
+                  <span class="status-badge <?= $slot['is_booked'] ? 'status-pending' : 'status-approved' ?>">
+                    <?= $slot['is_booked'] ? 'Booked' : 'Open' ?>
+                  </span>
                 <?php endif; ?>
               </div>
               <div class="slot-details">
                 <span><strong>Type:</strong> <?= htmlspecialchars($slot['type']) ?></span>
-                <span><strong><?= $slot['type'] === 'Online' ? 'Platform' : 'Location' ?>:</strong> <?= htmlspecialchars($slot['location']) ?></span>
-                <?php if ($slot['type'] === 'Online' && !empty($slot['meeting_link'])): ?>
-                  <span><strong>Link:</strong> <a href="<?= htmlspecialchars($slot['meeting_link']) ?>" target="_blank" rel="noopener noreferrer">Open Link</a></span>
+                <?php if ($slot['type'] === 'Online'): ?>
+                  <?php if (!empty($slot['meeting_link'])): ?>
+                    <span><strong>Meeting Link:</strong> <a href="<?= htmlspecialchars($slot['meeting_link']) ?>" target="_blank" rel="noopener noreferrer">Open Link</a></span>
+                  <?php endif; ?>
+                <?php else: ?>
+                  <?php if (!empty($slot['location'])): ?>
+                    <span><strong>Location:</strong> <?= htmlspecialchars($slot['location']) ?></span>
+                  <?php endif; ?>
                 <?php endif; ?>
               </div>
               <div class="slot-footer">
@@ -232,7 +218,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
 <?php if ($flashSuccess !== ''): ?>
 <?php
   $isDeleted = stripos($flashSuccess, 'delet') !== false;
-  $alertTitle = $isDeleted ? 'Slot Deleted!' : 'Slot Published!';
+  $alertTitle =$isDeleted ? 'Slot Deleted!' : 'Slot Published!';
 ?>
 <script>
     Swal.fire({
