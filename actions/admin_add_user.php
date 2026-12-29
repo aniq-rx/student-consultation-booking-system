@@ -50,9 +50,9 @@ $password = '123';
 try {
     if ($role === 'student') {
         $stmt = $conn->prepare("INSERT INTO student 
-        (matric_no, full_name, username, password, email)
-        VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param('sssss', $user_id, $name, $username, $password, $email);
+        (matric_no, full_name, username, password, email, department)
+        VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param('ssssss', $user_id, $name, $username, $password, $email, $department);
     } elseif ($role === 'lecturer') {
         $stmt = $conn->prepare("INSERT INTO lecturer (staff_no, full_name, username, password, email, department, office_location) VALUES (?, ?, ?, ?, ?, ?, '')");
         $stmt->bind_param('ssssss', $user_id, $name, $username, $password, $email, $department);
@@ -67,7 +67,12 @@ try {
     $stmt->close();
     $_SESSION['flash_success'] = "User: {$role} account for {$name} ({$user_id}) registered successfully.";
 } catch (mysqli_sql_exception $e) {
-    $_SESSION['flash_error'] = "Could not register user. The ID, username, or email may already exist.";
+    } catch (mysqli_sql_exception $e) {
+    if ($e->getCode() === 1062) {
+        $_SESSION['flash_error'] = "Could not register user. The ID, username, or email already exists.";
+    } else {
+        $_SESSION['flash_error'] = "Database error: " . $e->getMessage();
+    }
 } catch (InvalidArgumentException $e) {
     $_SESSION['flash_error'] = $e->getMessage();
 }
