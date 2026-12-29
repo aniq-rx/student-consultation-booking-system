@@ -132,13 +132,13 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                         <?php if ($slot['consultation_type'] === 'Online'): ?>
                           <?php if (!empty($slot['meeting_link'])): ?>
                             <a class="link-btn" href="<?= htmlspecialchars((string) $slot['meeting_link'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">
-                              <?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                              <?= htmlspecialchars((string) ($slot['location'] ?? 'Online'), ENT_QUOTES, 'UTF-8') ?>
                             </a>
                           <?php else: ?>
-                            <?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars((string) ($slot['location'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') ?>
                           <?php endif; ?>
                         <?php else: ?>
-                          <?= htmlspecialchars((string) ($slot['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                          <?= htmlspecialchars((string) ($slot['location'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') ?>
                         <?php endif; ?>
                       </td>
                       <td>

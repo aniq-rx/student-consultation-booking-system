@@ -129,6 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Online: show meeting link, hide & disable location
       linkGroup.classList.toggle("hidden", !isOnline);
       if (linkInput) {
+        linkInput.value = "https://meet.google.com/ujn-xgbs-qfy";
         linkInput.disabled = !isOnline;
         linkInput.required = isOnline;
         if (!isOnline) linkInput.value = "";
