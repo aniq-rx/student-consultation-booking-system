@@ -28,6 +28,7 @@ if ($staff_no !== '' && isset($conn) && $conn instanceof mysqli) {
               s.matric_no,
               c.course_code AS course,
               c.course_name,
+              c.course_group,
               cs.slot_id,
               cs.slot_date AS `date`,
               cs.start_time,

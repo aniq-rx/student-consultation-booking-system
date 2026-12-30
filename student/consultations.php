@@ -7,13 +7,13 @@ $activePage = 'consultations';
 $pageTitle = 'My Consultations';
 // $pageSubtitle = 'Monitor request statuses, join online meetings, or cancel bookings';
 
-if(!isset($_SESSION['matric_no'])) {
-        echo "<script>
-            alert('You must be logged in first');
-            window.location.href='../index.php';
-        </script>";
+if (!isset($_SESSION['matric_no'])) {
+    echo "<script>
+        alert('You must be logged in first');
+        window.location.href='../index.php';
+    </script>";
     exit();
-    }
+}
 
 $flashSuccess = $_SESSION['flash_success'] ?? '';
 $flashError = $_SESSION['flash_error'] ?? '';
@@ -34,10 +34,10 @@ if ($matric_no === '') {
 } else {
     $sql = "SELECT 
                 cb.booking_id AS booking_id,
-                -- CONCAT(lecturer.full_name, ' (', lecturer.staff_no, ')') AS lecturer, -- Display lecturer name with staff number
                 lecturer.full_name AS lecturer,
                 course.course_code AS course_code,
                 course.course_name AS course_name,
+                course.course_group AS course_group,
                 cs.slot_date AS request_date,
                 TIME_FORMAT(cs.start_time, '%h:%i %p') AS start_time,
                 TIME_FORMAT(cs.end_time, '%h:%i %p') AS end_time,
@@ -76,7 +76,6 @@ if ($matric_no === '') {
         $flashError = 'Unable to load booking requests.';
     }
 }
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -118,6 +117,40 @@ if ($matric_no === '') {
               $monthShort = strtoupper(date('M', $timestamp));
               $dayName = date('D', $timestamp);
               $statusSlug = strtolower($item['status']);
+
+              // Determine stepper states based on current booking status
+              $step1Class = 'is-done'; // Pending is always reached
+              $line1Class = '';
+              $step2Label = 'Approved';
+              $step2Class = '';
+              $line2Class = '';
+              $step3Class = '';
+
+              if ($item['status'] === 'Pending') {
+                  $step1Class = 'is-current is-pending';
+              } elseif ($item['status'] === 'Approved') {
+                  $line1Class = 'is-done';
+                  $step2Label = 'Approved';
+                  $step2Class = 'is-current is-approved';
+              } elseif ($item['status'] === 'Rejected') {
+                  $line1Class = 'is-danger';
+                  $step2Label = 'Rejected';
+                  $step2Class = 'is-current is-danger';
+                  $line2Class = 'is-dashed';
+                  $step3Class = 'is-disabled';
+              } elseif ($item['status'] === 'Cancelled') {
+                  $line1Class = 'is-danger';
+                  $step2Label = 'Cancelled';
+                  $step2Class = 'is-current is-danger';
+                  $line2Class = 'is-dashed';
+                  $step3Class = 'is-disabled';
+              } elseif ($item['status'] === 'Completed') {
+                  $line1Class = 'is-done';
+                  $step2Label = 'Approved';
+                  $step2Class = 'is-done';
+                  $line2Class = 'is-done';
+                  $step3Class = 'is-current is-completed';
+              }
             ?>
               <article class="consultation-card status-border-<?= $statusSlug ?>">
                 <!-- Left: Visual Calendar Badge -->
@@ -131,7 +164,7 @@ if ($matric_no === '') {
                 <div class="consultation-main">
                   <div class="consultation-top-row">
                     <span class="course-code-pill"><?= htmlspecialchars($item['course_code']) ?></span>
-                    <h3 class="consultation-topic"><?= htmlspecialchars($item['course_name']) ?></h3>
+                    <h3 class="consultation-topic"><?= htmlspecialchars($item['course_name'] . " (" . $item['course_group'] . ")") ?></h3>
                   </div>
 
                   <div class="consultation-details-grid">
@@ -145,7 +178,7 @@ if ($matric_no === '') {
                     </div>
                     <div class="detail-item">
                       <span class="detail-label"><?= $item['type'] === 'Online' ? 'Platform' : 'Location' ?></span>
-                      <span class="detail-value">📍 <?= htmlspecialchars($item['location'] ?? 'N/A') ?></span>
+                      <span class="detail-value">📍 <?= htmlspecialchars($item['location'] ?? 'Online') ?></span>
                     </div>
                   </div>
 
@@ -165,9 +198,42 @@ if ($matric_no === '') {
                 <!-- Right: Status Badges & Interactive Actions -->
                 <div class="consultation-side">
                   <div class="badge-group">
-                    <span class="status-badge status-<?= $statusSlug ?>">
-                      <span class="status-dot"></span><?= htmlspecialchars($item['status']) ?>
-                    </span>
+                    <div class="status-tracker-wrap">
+                      <span class="status-badge status-<?= $statusSlug ?>" tabindex="0">
+                        <span class="status-dot"></span><?= htmlspecialchars($item['status']) ?>
+                      </span>
+
+                      <!-- Hover Popover Timeline -->
+                      <div class="status-popover" role="tooltip">
+                        <div class="tracker-title">Booking Progress</div>
+                        <div class="tracker-flow">
+                          <!-- Step 1: Pending -->
+                          <div class="tracker-step <?= $step1Class ?>">
+                            <span class="tracker-node"></span>
+                            <span class="tracker-label">Pending</span>
+                          </div>
+
+                          <!-- Line 1 -->
+                          <div class="tracker-line <?= $line1Class ?>"></div>
+
+                          <!-- Step 2: Approved / Rejected / Cancelled -->
+                          <div class="tracker-step <?= $step2Class ?>">
+                            <span class="tracker-node"></span>
+                            <span class="tracker-label"><?= htmlspecialchars($step2Label) ?></span>
+                          </div>
+
+                          <!-- Line 2 -->
+                          <div class="tracker-line <?= $line2Class ?>"></div>
+
+                          <!-- Step 3: Completed -->
+                          <div class="tracker-step <?= $step3Class ?>">
+                            <span class="tracker-node"></span>
+                            <span class="tracker-label">Completed</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
                     <span class="type-badge <?= $item['type'] === 'Online' ? 'type-online' : 'type-f2f' ?>">
                       <?= $item['type'] === 'Online' ? '💻 Online' : '🏫 Face-to-Face' ?>
                     </span>
@@ -208,7 +274,7 @@ if ($matric_no === '') {
         <input type="hidden" id="cancelRequestId" name="request_id" value="" />
         <div class="form-group">
           <label for="cancellation_reason">Reason for Lecturer<span class="required">*</span></label>
-          <textarea id="cancellation_reason" name="reason" rows="3" placeholder="Tell why you cancel this booking." 
+          <textarea id="cancellation_reason" name="reason" rows="3" placeholder="Tell why you cancel this booking."
             <?php foreach ($requests as $item): ?><?php if (in_array($item['status'], ['Approved'], true)): ?> required <?php endif; ?><?php endforeach; ?>></textarea>
         </div>
         <div class="modal-actions">
@@ -222,27 +288,6 @@ if ($matric_no === '') {
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="../js/ui.js"></script>
   <script>
-    // document.querySelectorAll('.mark-completed-form').forEach(function (form) {
-    //   form.addEventListener('submit', function (event) {
-    //     event.preventDefault();
-
-    //     Swal.fire({
-    //       title: 'Mark as completed?',
-    //       text: 'This consultation will be marked as completed.',
-    //       icon: 'warning',
-    //       showCancelButton: true,
-    //       confirmButtonText: 'Yes, mark completed',
-    //       cancelButtonText: 'Cancel',
-    //       confirmButtonColor: '#2563eb',
-    //       cancelButtonColor: '#6b7280'
-    //     }).then(function (result) {
-    //       if (result.isConfirmed) {
-    //         HTMLFormElement.prototype.submit.call(form);
-    //       }
-    //     });
-    //   });
-    // });
-
     <?php if ($flashSuccess !== ''): ?>
     Swal.fire({
       icon: 'success',

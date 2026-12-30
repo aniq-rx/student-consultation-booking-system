@@ -35,10 +35,23 @@
 .spotlight-meta { font-size: 0.88rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; }
 .spotlight-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 
+.panel {
+  min-width: 0; /* Allows the panel to shrink inside CSS Grid */
+}
+
+.spotlight-meta span {
+  overflow-wrap: anywhere; /* Prevents long URLs/remarks from pushing width */
+}
+
 @media (max-width: 960px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-  .dashboard-grid { grid-template-columns: 1fr; }
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); } /* Instead of 1fr */
 }
+
+/* @media (max-width: 960px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid { grid-template-columns: 1fr; }
+} */
 @media (max-width: 768px) {
   .welcome-banner { flex-direction: column; align-items: flex-start; }
 }

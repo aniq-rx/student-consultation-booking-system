@@ -37,6 +37,7 @@ if (isset($conn) && $conn instanceof mysqli) {
             COALESCE(l.full_name, cs.staff_no) AS lecturer_name,
             c.course_name,
             c.course_code,
+            c.course_group,
             cs.slot_date,
             cs.start_time,
             cs.end_time,
@@ -99,6 +100,7 @@ if (isset($conn) && $conn instanceof mysqli) {
             'lecturer'          => $row['lecturer_name'],
             'course_name'       => $row['course_name'],
             'course'            => $row['course_code'],
+            'course_group'      => $row['course_group'],
             'date'              => $row['slot_date'],
             'time'              => date('h:i A', strtotime($row['start_time'])) . ' - ' . date('h:i A', strtotime($row['end_time'])),
             'type'              => $row['consultation_type'],
@@ -165,7 +167,7 @@ if (isset($conn) && $conn instanceof mysqli) {
                 <div class="slot-top">
                   <div>
                     <div class="slot-lecturer"><?= htmlspecialchars($slot['lecturer']) ?></div>
-                    <div class="slot-dept"><?= htmlspecialchars($slot['course']) ?> - <?= htmlspecialchars($slot['course_name']) ?></div>
+                    <div class="slot-dept"><?= htmlspecialchars($slot['course']) ?> - <?= htmlspecialchars($slot['course_name']) . " (" . htmlspecialchars($slot['course_group']) . ")" ?></div>
                   </div>
                   <?php if ($slot['is_expired']): ?>
                     <span class="status-badge status-rejected">Expired</span>
