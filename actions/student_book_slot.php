@@ -24,57 +24,77 @@ if ($slotId <= 0 || strlen($topic) < 5) {
     exit;
 }
 
-// 1. Check if the slot exists and is actually available in the database
-$slotStmt = $conn->prepare("SELECT is_available FROM consultation_slot WHERE slot_id = ? LIMIT 1");
-$slotStmt->bind_param("i", $slotId);
-$slotStmt->execute();
-$slot = $slotStmt->get_result()->fetch_assoc();
-$slotStmt->close();
+$conn->begin_transaction();
 
-if (!$slot || (int) $slot['is_available'] === 0) {
-    $_SESSION['flash_error'] = "This consultation slot is no longer available. Please select a different slot.";
-    header("Location: ../student/slots.php");
-    exit;
-}
+try {
+    // 1. Lock the slot row so other tabs/users must wait
+    $slotStmt = $conn->prepare("
+        SELECT is_available 
+        FROM consultation_slot 
+        WHERE slot_id = ? 
+        FOR UPDATE
+    ");
+    $slotStmt->bind_param("i", $slotId);
+    $slotStmt->execute();
+    $slot = $slotStmt->get_result()->fetch_assoc();
+    $slotStmt->close();
 
-// 2. Prevent double booking (check if anyone already booked this slot)
-$checkStmt = $conn->prepare("SELECT matric_no FROM consultation_booking WHERE slot_id = ? LIMIT 1");
-$checkStmt->bind_param("i", $slotId);
-$checkStmt->execute();
-$existingBooking = $checkStmt->get_result()->fetch_assoc();
-$checkStmt->close();
-
-if ($existingBooking) {
-    if ($existingBooking['matric_no'] === $matricNo) {
-        $_SESSION['flash_error'] = "You have already booked this consultation slot.";
-    } else {
-        $_SESSION['flash_error'] = "This consultation slot has already been booked by another student.";
+    if (!$slot || (int) $slot['is_available'] === 0) {
+        $conn->rollback();
+        $_SESSION['flash_error'] = "This consultation slot is no longer available. Please select a different slot.";
+        header("Location: ../student/slots.php");
+        exit;
     }
-    header("Location: ../student/slots.php");
-    exit;
-}
 
-// 3. Insert the new booking
-$insertStmt = $conn->prepare("
-    INSERT INTO consultation_booking (matric_no, slot_id, reason, status, lecturer_remarks)
-    VALUES (?, ?, ?, 'Pending', NULL)
-");
-$insertStmt->bind_param("sis", $matricNo, $slotId, $topic);
-$inserted = $insertStmt->execute();
-$newBookingId = $conn->insert_id; // Capture the new booking ID
-$insertStmt->close();
+    // 2. Check for active bookings (ignoring Cancelled/Rejected)
+    $checkStmt = $conn->prepare("
+        SELECT matric_no 
+        FROM consultation_booking 
+        WHERE slot_id = ? 
+          AND status NOT IN ('Cancelled', 'Rejected') 
+        LIMIT 1
+    ");
+    $checkStmt->bind_param("i", $slotId);
+    $checkStmt->execute();
+    $existingBooking = $checkStmt->get_result()->fetch_assoc();
+    $checkStmt->close();
 
-if (!$inserted) {
+    if ($existingBooking) {
+        $conn->rollback();
+        if ($existingBooking['matric_no'] === $matricNo) {
+            $_SESSION['flash_error'] = "You have already booked this consultation slot.";
+        } else {
+            $_SESSION['flash_error'] = "This consultation slot has already been booked by another student.";
+        }
+        header("Location: ../student/slots.php");
+        exit;
+    }
+
+    // 3. Insert the new booking
+    $insertStmt = $conn->prepare("
+        INSERT INTO consultation_booking (matric_no, slot_id, reason, status, lecturer_remarks)
+        VALUES (?, ?, ?, 'Pending', NULL)
+    ");
+    $insertStmt->bind_param("sis", $matricNo, $slotId, $topic);
+    $insertStmt->execute();
+    $newBookingId = $conn->insert_id;
+    $insertStmt->close();
+
+    // 4. Mark the slot as unavailable
+    $updateStmt = $conn->prepare("UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?");
+    $updateStmt->bind_param("i", $slotId);
+    $updateStmt->execute();
+    $updateStmt->close();
+
+    // Commit everything atomically
+    $conn->commit();
+
+} catch (Exception $e) {
+    $conn->rollback();
     $_SESSION['flash_error'] = "Unable to submit the booking. Please try again.";
     header("Location: ../student/slots.php");
     exit;
 }
-
-// 4. Mark the slot as unavailable
-$updateStmt = $conn->prepare("UPDATE consultation_slot SET is_available = 0 WHERE slot_id = ?");
-$updateStmt->bind_param("i", $slotId);
-$updateStmt->execute();
-$updateStmt->close();
 
 // 5. Send notification to the lecturer
 $notifStmt = $conn->prepare("
