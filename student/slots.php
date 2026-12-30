@@ -5,7 +5,7 @@ $basePath = '../';
 $role = 'student';
 $activePage = 'slots';
 $pageTitle = 'Available Consultation Slots';
-$redirectUrl = $_SESSION['redirect_url'] ?? 'consultations.php';
+$redirectUrl = $_SESSION['redirect_url'] ?? 'consultations.php?status=Pending';
 
 if (!isset($_SESSION['matric_no'])) {
     echo "<script>

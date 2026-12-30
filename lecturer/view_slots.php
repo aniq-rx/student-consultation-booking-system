@@ -18,6 +18,7 @@ if (!isset($_SESSION['staff_no'])) {
     exit();
 }
 
+//retrieve slot that create by the lecturer
 $query = "
     SELECT
         cs.*,
